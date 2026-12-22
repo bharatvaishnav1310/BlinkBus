@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blink Bus — NH 58 Debug Console</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.css" />
+  <style>
+    :root {
+      --blue: #0b3d91;
+      --emerald: #0e9f6e;
+      --amber: #d97706;
+      --crimson: #dc2626;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      overflow: hidden;
+    }
+    #map-wrap { position: relative; height: 100vh; }
+    #map { width: 100%; height: 100%; }
+    .map-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+      font-size: 13px;
+    }
+    .brand { font-weight: 800; color: var(--blue); letter-spacing: 0.3px; }
+    .dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--crimson);
+      margin-right: 4px;
+    }
+    .dot.ok { background: var(--emerald); }
+    aside {
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg);
+      border-left: 1px solid var(--border);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .card h2 {
+      margin: 0 0 8px 0;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--blue);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .row { display: flex; gap: 6px; margin-bottom: 6px; align-items: center; }
+    .row > * { flex: 1; }
+    label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 2px; }
+    input, select, button {
+      font: inherit;
+      font-size: 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      background: #fff;
+      color: var(--text);
+    }
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      border: none;
+      background: var(--blue);
+      color: #fff;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-emerald { background: var(--emerald); }
+    .btn-amber { background: var(--amber); }
+    .btn-crimson { background: var(--crimson); }
+    .btn-ghost { background: #e2e8f0; color: var(--text); }
+    .pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .pill-live { background: #dcfce7; color: #166534; }
+    .pill-delayed { background: #fef3c7; color: #92400e; }
+    .pill-stale { background: #fee2e2; color: #991b1b; }
+    .pill-bypass { background: #ffedd5; color: #9a3412; }
+    .pill-full { background: #fee2e2; color: #991b1b; }
+    .list-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      background: #f8fafc;
+    }
+    .muted { color: var(--muted); font-size: 11px; }
+    #filter-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 10px;
+    }
+    #filter-summary span {
+      background: #e2e8f0;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    #wa-summary {
+      margin-top: 6px;
+      padding: 6px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      font-size: 11px;
+      word-break: break-word;
+    }
+    #demo-toast {
+      margin-bottom: 6px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      display: none;
+    }
+    #demo-toast.ok { display: block; background: #dcfce7; color: #166534; }
+    #demo-toast.err { display: block; background: #fee2e2; color: #991b1b; }
+    .demo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+    .demo-grid button {
+      font-size: 10.5px;
+      padding: 4px 7px;
+      flex: 1 1 auto;
+    }
+    .log-tag {
+      display: inline-block;
+      padding: 0 4px;
+      border-radius: 4px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .tag-geofence { background: #d97706; color: #fff; }
+    .tag-demo { background: #7c3aed; color: #fff; }
+    #event-log {
+      max-height: 170px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 6px 8px;
+      line-height: 1.4;
+    }
+    .veh-marker {
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #fff;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .veh-marker.filtered {
+      background: #64748b !important;
+      opacity: 0.42 !important;
+      border: 2px dashed #e2e8f0 !important;
+      outline: none !important;
+    }
+    .filtered-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      margin: 4px 0;
+      cursor: pointer;
+    }
+    .filtered-toggle input { width: auto; margin: 0; }
+    #filtered-details {
+      margin-top: 5px;
+      font-size: 11px;
+    }
+    #filtered-details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .filtered-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 6px;
+      margin-top: 3px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      font-size: 10.5px;
+    }
+    .stop-marker {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #fff;
+      border: 3px solid #0b3d91;
+      cursor: pointer;
+    }
+    .stop-marker.bypass { border-color: #d97706; }
+    .hs-timer {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+    }
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; grid-template-rows: 48vh 1fr; }
+      #map-wrap, aside { height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div id="map-wrap">
+    <div class="map-toolbar">
+      <span class="brand">BLINK BUS</span>
+      <span class="muted">NH 58 Console</span>
+      <span><span id="ws-dot" class="dot"></span><span id="ws-label">WS Off</span></span>
+      <button id="theme-toggle" class="btn-ghost" type="button">Dark Map</button>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <aside>
+    <!-- 1. Rider Panel -->
+    <section class="card">
+      <h2>1. Rider Panel <span id="rider-id-badge" class="muted">No session</span></h2>
+      <div class="row">
+        <div>
+          <label for="rider-name">Display Name</label>
+          <input id="rider-name" value="Demo Rider" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label for="pickup-select">Pickup Stop</label>
+          <select id="pickup-select"></select>
+        </div>
+        <div>
+          <label for="drop-select">Drop Stop</label>
+          <select id="drop-select"></select>
+        </div>
+      </div>
+      <div class="row">
+        <button id="btn-create-rider" type="button">Create / Update</button>
+        <button id="btn-still-spot" class="btn-emerald" type="button" disabled>Still at Spot</button>
+        <button id="btn-got-ride" class="btn-amber" type="button" disabled>Got a Ride</button>
+      </div>
+      <div id="filter-summary"></div>
+      <label class="filtered-toggle">
+        <input id="chk-show-filtered" type="checkbox" checked />
+        Show filtered vehicles
+      </label>
+      <details id="filtered-details" style="display:none;">
+        <summary id="filtered-details-summary">Filtered vehicles (0)</summary>
+        <div id="filtered-list"></div>
+      </details>
+      <div id="matched-list"></div>
+    </section>
+
+    <!-- 2. Vehicle / Conductor / Cab Inspector -->
+    <section class="card">
+      <h2>2. Vehicle Inspector <span id="veh-count" class="muted">0 active</span></h2>
+      <div class="row">
+        <select id="vehicle-select">
+          <option value="">Waiting for vehicle ticks...</option>
+        </select>
+      </div>
+      <div id="veh-meta" class="muted" style="margin-bottom:6px;">Select a vehicle on the map or dropdown.</div>
+      <div class="row">
+        <button id="btn-toggle-seats" class="btn-emerald" type="button" disabled>Toggle Seats</button>
+        <button id="btn-flip-route" class="btn-amber" type="button" disabled>Flip Return</button>
+        <button id="btn-refresh-waiting" class="btn-ghost" type="button" disabled>Refresh</button>
+      </div>
+      <div id="waiting-list"></div>
+      <div style="margin-top:8px; border-top:1px solid var(--border); padding-top:8px;">
+        <div class="muted" style="margin-bottom:4px;"><strong>Quick Hisab Ticket</strong></div>
+        <div class="row">
+          <input id="tkt-fare" type="number" value="60" min="1" placeholder="Fare ₹" />
+          <input id="tkt-count" type="number" value="1" min="1" placeholder="Qty" />
+          <select id="tkt-mode">
+            <option value="cash">Cash</option>
+            <option value="upi">UPI</option>
+          </select>
+          <button id="btn-add-ticket" type="button" disabled>Add</button>
+        </div>
+        <div id="wa-summary" style="display:none;"></div>
+      </div>
+    </section>
+
+    <!-- 3. Active Handshake Card -->
+    <section class="card">
+      <h2>3. Active Handshake <span id="hs-countdown" class="hs-timer">--</span></h2>
+      <div id="hs-body" class="muted">No active handshake.</div>
+      <div class="row" style="margin-top:8px;">
+        <button id="btn-hs-accept" class="btn-emerald" type="button" disabled>Accept</button>
+        <button id="btn-hs-reject" class="btn-crimson" type="button" disabled>Reject</button>
+      </div>
+      <div class="row">
+        <button id="btn-hs-boarded" class="btn-emerald" type="button" disabled>Boarded</button>
+        <button id="btn-hs-noshow" class="btn-crimson" type="button" disabled>No-Show</button>
+      </div>
+    </section>
+
+    <!-- 4. Event Log & Demo Controls -->
+    <section class="card">
+      <h2>
+        4. Event Log &amp; Demo
+        <button id="btn-reset-demo" class="btn-crimson" type="button" style="padding:3px 8px;font-size:11px;">Reset Demo</button>
+      </h2>
+      <div class="demo-grid">
+        <button id="btn-demo-spawn" class="btn-emerald" type="button" title="Spawn 3 riders at Eklingji + 1 at Delwara">Spawn Riders</button>
+        <button id="btn-demo-delayed" class="btn-amber" type="button" title="Age selected trip GPS by 45s">GPS Delayed (45s)</button>
+        <button id="btn-demo-stale" class="btn-crimson" type="button" title="Age selected trip GPS by 150s">GPS Stale (150s)</button>
+        <button id="btn-demo-live" class="btn-emerald" type="button" title="Resume live GPS ticks for selected trip">Resume GPS</button>
+        <button id="btn-demo-jump" type="button" title="Jump selected trip ~0.5 km before final stop">Jump Near End (0.8 km)</button>
+      </div>
+      <div id="demo-toast"></div>
+      <div id="event-log"></div>
+    </section>
+  </aside>
+
+  <script type="module">
+    import * as maplibregl from 'https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.mjs';
+
+    const STYLES = {
+      liberty: 'https://tiles.openfreemap.org/styles/liberty',
+      dark: 'https://tiles.openfreemap.org/styles/dark',
+    };
+
+    const ROUTE_COLORS = {
+      nh58_udr_ntd_town: '#0b3d91',
+      nh58_ntd_udr_town: '#2563eb',
+      nh58_udr_ntd_bypass: '#d97706',
+      nh58_udr_ekl_short: '#7c3aed',
+    };
+
+    const state = {
+      isDark: false,
+      routes: [],
+      stopsById: new Map(),
+      vehicles: new Map(),
+      vehicleMarkers: new Map(),
+      stopMarkers: [],
+      riderSessionId: null,
+      matchedIds: new Set(),
+      filteredById: new Map(),
+      showFiltered: true,
+      selectedTripId: '',
+      activeHandshake: null,
+      ws: null,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function logEvent(label, detail, tagClass = '') {
+      const box = el('event-log');
+      const ts = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      const timeSpan = document.createElement('span');
+      timeSpan.textContent = `[${ts}] `;
+      div.appendChild(timeSpan);
+      if (tagClass) {
+        const tag = document.createElement('span');
+        tag.className = `log-tag ${tagClass}`;
+        tag.textContent = label;
+        div.appendChild(tag);
+        div.appendChild(document.createTextNode(detail || ''));
+      } else {
+        div.appendChild(document.createTextNode(`${label}${detail ? ' — ' + detail : ''}`));
+      }
+      box.prepend(div);
+      while (box.children.length > 80) box.removeChild(box.lastChild);
+    }
+
+    function showDemoToast(text, isError = false) {
+      const toast = el('demo-toast');
+      toast.textContent = text;
+      toast.className = isError ? 'err' : 'ok';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => { toast.className = ''; }, 4500);
+    }
+
+    function syncDemoTripButtons() {
+      const hasTrip = Boolean(state.selectedTripId && state.vehicles.has(state.selectedTripId));
+      const ids = ['btn-demo-delayed', 'btn-demo-stale', 'btn-demo-live', 'btn-demo-jump'];
+      for (const id of ids) {
+        const btn = el(id);
+        btn.disabled = !hasTrip;
+        if (!hasTrip) {
+          btn.title = 'Select an active trip in Vehicle Inspector first';
+        }
+      }
+      if (hasTrip) {
+        el('btn-demo-delayed').title = `Age ${state.selectedTripId} GPS by 45s`;
+        el('btn-demo-stale').title = `Age ${state.selectedTripId} GPS by 150s`;
+        el('btn-demo-live').title = `Resume live GPS ticks for ${state.selectedTripId}`;
+        el('btn-demo-jump').title = `Jump ${state.selectedTripId} ~0.5 km before final stop`;
+      }
+    }
+
+    async function api(method, path, body = null) {
+      const opts = { method, headers: {} };
+      if (body !== null) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const resp = await fetch(path, opts);
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const msg = `${data.error_code || resp.status}: ${data.message || 'Request failed'}`;
+        logEvent('ERROR', msg);
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: STYLES.liberty,
+      center: [73.76, 24.75],
+      zoom: 10.1,
+    });
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-left');
+
+    function addRouteLayers() {
+      if (!state.routes.length) return;
+      const features = state.routes.map((r) => ({
+        type: 'Feature',
+        properties: {
+          route_id: r.route_id,
+          color: ROUTE_COLORS[r.route_id] || '#0b3d91',
+          bypass: r.is_bypass_route ? 1 : 0,
+        },
+        geometry: {
+          type: 'LineString',
+          coordinates: r.polyline.map(([lat, lng]) => [lng, lat]),
+        },
+      }));
+
+      if (map.getSource('routes-src')) {
+        map.getSource('routes-src').setData({ type: 'FeatureCollection', features });
+      } else {
+        map.addSource('routes-src', {
+          type: 'geojson',
+          data: { type: 'FeatureCollection', features },
+        });
+      }
+
+      if (!map.getLayer('routes-line')) {
+        map.addLayer({
+          id: 'routes-line',
+          type: 'line',
+          source: 'routes-src',
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': ['get', 'color'],
+            'line-width': ['case', ['==', ['get', 'bypass'], 1], 4, 3.5],
+            'line-opacity': 0.78,
+          },
+        });
+      }
+    }
+
+    function addStopMarkers() {
+      state.stopMarkers.forEach((m) => m.remove());
+      state.stopMarkers = [];
+      for (const stop of state.stopsById.values()) {
+        const node = document.createElement('div');
+        node.className = 'stop-marker' + (stop.is_bypass ? ' bypass' : '');
+        node.title = `${stop.name} (${stop.stop_id})`;
+        const popup = new maplibregl.Popup({ offset: 12 }).setHTML(
+          `<strong>${stop.name}</strong><br/><span style="font-size:11px;color:#475569;">${stop.name_hi}<br/><code>${stop.stop_id}</code></span>`
+        );
+        const marker = new maplibregl.Marker({ element: node })
+          .setLngLat([stop.lng, stop.lat])
+          .setPopup(popup)
+          .addTo(map);
+        state.stopMarkers.push(marker);
+      }
+    }
+
+    function populateStopDropdowns() {
+      const pSel = el('pickup-select');
+      const dSel = el('drop-select');
+      pSel.innerHTML = '';
+      dSel.innerHTML = '';
+      for (const stop of state.stopsById.values()) {
+        const opt1 = new Option(`${stop.name}${stop.is_bypass ? ' [Bypass]' : ''}`, stop.stop_id);
+        const opt2 = new Option(`${stop.name}${stop.is_bypass ? ' [Bypass]' : ''}`, stop.stop_id);
+        pSel.add(opt1);
+        dSel.add(opt2);
+      }
+      if (state.stopsById.has('stop_sukher')) pSel.value = 'stop_sukher';
+      if (state.stopsById.has('stop_nathdwara')) dSel.value = 'stop_nathdwara';
+    }
+
+    async function loadRoutes() {
+      const data = await api('GET', '/routes');
+      state.routes = data.routes || [];
+      state.stopsById.clear();
+      for (const r of state.routes) {
+        for (const s of r.stops) {
+          if (!state.stopsById.has(s.stop_id)) state.stopsById.set(s.stop_id, s);
+        }
+      }
+      populateStopDropdowns();
+      addStopMarkers();
+      if (map.isStyleLoaded()) addRouteLayers();
+      logEvent('ROUTES', `Loaded ${state.routes.length} NH 58 variants`);
+    }
+
+    function markerColor(v) {
+      if (v.status === 'ended' || v.freshness === 'stale' || v.freshness === 'delayed') {
+        return '#64748b';
+      }
+      if (v.seats_available === false) return '#dc2626';
+      return '#0e9f6e';
+    }
+
+    function applyMarkerVisual(v, marker) {
+      const node = marker.getElement();
+      const shortCode = (v.vehicle_code || v.trip_id).slice(-4);
+      const icon = v.vehicle_type === 'cab' ? 'CAB' : 'BUS';
+      const filtered = state.riderSessionId ? state.filteredById.get(v.trip_id) : null;
+
+      if (filtered) {
+        node.classList.add('filtered');
+        node.textContent = `${icon} ${shortCode}`;
+        node.title = `${v.vehicle_code || v.trip_id} — ${filtered.filter_reason}`;
+        node.style.display = state.showFiltered ? '' : 'none';
+        if (!marker._bbPopup) {
+          marker._bbPopup = new maplibregl.Popup({ offset: 14 });
+          marker.setPopup(marker._bbPopup);
+        }
+        marker._bbPopup.setHTML(
+          `<strong>${v.vehicle_code || v.trip_id}</strong><br/><span style="font-size:11px;color:#475569;">${filtered.filter_reason}</span>`
+        );
+      } else {
+        node.classList.remove('filtered');
+        node.style.display = '';
+        node.textContent = `${icon} ${shortCode}`;
+        node.title = `${v.vehicle_code || v.trip_id}`;
+        node.style.background = markerColor(v);
+        node.style.opacity = v.freshness === 'delayed' || v.freshness === 'stale' ? '0.6' : '1';
+        node.style.outline = state.matchedIds.has(v.trip_id) ? '2px solid #0b3d91' : 'none';
+        if (marker._bbPopup) {
+          marker.setPopup(null);
+          marker._bbPopup = null;
+        }
+      }
+    }
+
+    function upsertVehicle(patch, coordsOnly = false) {
+      const prev = state.vehicles.get(patch.trip_id) || {};
+      const v = { ...prev, ...patch };
+      state.vehicles.set(v.trip_id, v);
+
+      if (typeof v.lat === 'number' && typeof v.lng === 'number') {
+        let marker = state.vehicleMarkers.get(v.trip_id);
+        if (!marker) {
+          const node = document.createElement('div');
+          node.className = 'veh-marker';
+          node.onclick = () => {
+            state.selectedTripId = v.trip_id;
+            el('vehicle-select').value = v.trip_id;
+            renderVehicleInspector();
+            refreshWaiting();
+          };
+          marker = new maplibregl.Marker({ element: node })
+            .setLngLat([v.lng, v.lat])
+            .addTo(map);
+          state.vehicleMarkers.set(v.trip_id, marker);
+          applyMarkerVisual(v, marker);
+        } else {
+          marker.setLngLat([v.lng, v.lat]);
+          if (!coordsOnly) applyMarkerVisual(v, marker);
+        }
+      }
+      renderVehicleSelect();
+      if (state.selectedTripId === v.trip_id) renderVehicleInspector();
+    }
+
+    function renderVehicleSelect() {
+      const sel = el('vehicle-select');
+      const cur = state.selectedTripId;
+      sel.innerHTML = '';
+      if (!state.vehicles.size) {
+        sel.add(new Option('Waiting for vehicle ticks...', ''));
+        el('veh-count').textContent = '0 active';
+        return;
+      }
+      for (const v of state.vehicles.values()) {
+        const tag = `${v.vehicle_code || v.trip_id} (${v.vehicle_type || '?'}) • ${v.seats_available === false ? 'FULL' : 'OPEN'}`;
+        sel.add(new Option(tag, v.trip_id));
+      }
+      if (cur && state.vehicles.has(cur)) {
+        sel.value = cur;
+      } else {
+        state.selectedTripId = state.vehicles.keys().next().value;
+        sel.value = state.selectedTripId;
+      }
+      const activeCount = [...state.vehicles.values()].filter((x) => x.status !== 'ended').length;
+      el('veh-count').textContent = `${activeCount} active`;
+      renderVehicleInspector();
+    }
+
+    function renderVehicleInspector() {
+      const v = state.vehicles.get(state.selectedTripId);
+      const enabled = Boolean(v);
+      el('btn-toggle-seats').disabled = !enabled;
+      el('btn-flip-route').disabled = !enabled;
+      el('btn-refresh-waiting').disabled = !enabled;
+      el('btn-add-ticket').disabled = !enabled;
+      syncDemoTripButtons();
+      if (!v) {
+        el('veh-meta').textContent = 'Select a vehicle on the map or dropdown.';
+        el('waiting-list').innerHTML = '';
+        return;
+      }
+      const seatsText = v.seats_available === false ? 'Seats FULL' : 'Seats Available';
+      el('veh-meta').innerHTML =
+        `<strong>${v.vehicle_code || v.trip_id}</strong> • ${v.route_id || ''} • ${seatsText} ` +
+        `<span class="pill pill-${v.freshness || 'live'}">${v.freshness || 'live'}</span>`;
+    }
+
+    async function refreshMatches() {
+      if (!state.riderSessionId) return;
+      try {
+        const data = await api(
+          'GET',
+          `/vehicles/match?rider_session_id=${encodeURIComponent(state.riderSessionId)}&include_filtered=true`
+        );
+        state.matchedIds = new Set(data.matched_vehicles.map((m) => m.trip_id));
+        const filteredArr = data.filtered_out_vehicles || [];
+        state.filteredById = new Map(filteredArr.map((f) => [f.trip_id, f]));
+
+        const fs = data.filtered_out_summary;
+        el('filter-summary').innerHTML =
+          `<span>Total: ${fs.total_active_trips}</span>` +
+          `<span>Matched: ${fs.matched}</span>` +
+          `<span>Dir: ${fs.wrong_direction}</span>` +
+          `<span>Full: ${fs.seats_full}</span>` +
+          `<span>Route: ${fs.route_mismatch}</span>` +
+          `<span>Passed: ${fs.already_passed}</span>` +
+          `<span>Stale: ${fs.stale_gps}</span>` +
+          `<span>Rej: ${fs.rejected}</span>`;
+
+        const fDetails = el('filtered-details');
+        const fList = el('filtered-list');
+        if (filteredArr.length) {
+          fDetails.style.display = 'block';
+          el('filtered-details-summary').textContent = `Filtered vehicles (${filteredArr.length})`;
+          fList.innerHTML = '';
+          for (const f of filteredArr) {
+            upsertVehicle({
+              trip_id: f.trip_id,
+              vehicle_code: f.vehicle_code,
+              vehicle_type: f.vehicle_type,
+              route_id: f.route_id,
+              variant_label: f.variant_label,
+              lat: f.lat,
+              lng: f.lng,
+              freshness: f.freshness,
+            });
+            const row = document.createElement('div');
+            row.className = 'filtered-row';
+            row.innerHTML =
+              `<strong>${f.vehicle_code}</strong>` +
+              `<span class="pill pill-${f.filter_code === 'stale_gps' || f.filter_code === 'seats_full' ? 'stale' : 'delayed'}">${f.filter_reason}</span>`;
+            fList.appendChild(row);
+          }
+        } else {
+          fDetails.style.display = 'none';
+          fList.innerHTML = '';
+        }
+
+        const list = el('matched-list');
+        if (!data.matched_vehicles.length) {
+          list.innerHTML = '<div class="muted" style="margin-top:6px;">No matching approaching vehicles.</div>';
+        } else {
+          list.innerHTML = '';
+          for (const v of data.matched_vehicles) {
+            upsertVehicle(v);
+            const item = document.createElement('div');
+            item.className = 'list-item';
+            const freshText = v.freshness === 'delayed' ? `Delayed (${v.last_seen_seconds}s)` : v.freshness;
+            item.innerHTML =
+              `<div style="display:flex;justify-content:space-between;align-items:center;">` +
+              `<strong>${v.vehicle_code} (${v.vehicle_type})</strong>` +
+              `<span>` +
+              (v.is_bypass_route ? `<span class="pill pill-bypass">Bypass</span> ` : '') +
+              `<span class="pill pill-${v.freshness}">${freshText}</span>` +
+              `</span></div>` +
+              `<div class="muted">${v.variant_label} • ${v.distance_to_pickup_km} km • ETA ${v.eta_minutes} min</div>`;
+            const btn = document.createElement('button');
+            btn.textContent = v.active_handshake_id ? `Handshake (${v.active_handshake_status})` : 'Request Pickup';
+            btn.style.marginTop = '5px';
+            btn.style.width = '100%';
+            btn.disabled = Boolean(v.active_handshake_id);
+            btn.onclick = async () => {
+              const hs = await api('POST', '/handshake/create', {
+                rider_session_id: state.riderSessionId,
+                trip_id: v.trip_id,
+                initiated_by: 'rider',
+              });
+              setActiveHandshake(hs);
+              await refreshMatches();
+            };
+            item.appendChild(btn);
+            list.appendChild(item);
+          }
+        }
+        // refresh marker outlines
+        for (const v of state.vehicles.values()) upsertVehicle(v);
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
+    async function refreshWaiting() {
+      if (!state.selectedTripId) return;
+      try {
+        const data = await api('GET', `/trip/${encodeURIComponent(state.selectedTripId)}/waiting`);
+        const box = el('waiting-list');
+        box.innerHTML = '';
+        if (data.vehicle_type === 'cab') {
+          if (!data.clusters.length) {
+            box.innerHTML = '<div class="muted">No waiting clusters ahead.</div>';
+            return;
+          }
+          for (const c of data.clusters) {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML =
+              `<strong>Cluster: ${c.stop_name} (${c.waiting_count})</strong>` +
+              `<div class="muted">${c.distance_ahead_km} km ahead • ${c.radius_m}m radius</div>`;
+            const btn = document.createElement('button');
+            btn.textContent = c.active_handshake_id ? `Offer (${c.active_handshake_status})` : 'Send Offer';
+            btn.className = 'btn-emerald';
+            btn.style.marginTop = '4px';
+            btn.disabled = Boolean(c.active_handshake_id);
+            btn.onclick = async () => {
+              const hs = await api('POST', '/handshake/create', {
+                rider_session_id: c.representative_rider_session_id,
+                trip_id: state.selectedTripId,
+                initiated_by: 'vehicle',
+              });
+              setActiveHandshake(hs);
+              await refreshWaiting();
+            };
+            div.appendChild(btn);
+            box.appendChild(div);
+          }
+        } else {
+          if (!data.riders.length) {
+            box.innerHTML = '<div class="muted">No waiting riders ahead.</div>';
+            return;
+          }
+          for (const r of data.riders) {
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.innerHTML =
+              `<strong>${r.display_name}</strong> (${r.pickup_stop_name} → ${r.drop_stop_name})` +
+              `<div class="muted">${r.distance_ahead_km} km ahead</div>`;
+            const btn = document.createElement('button');
+            btn.textContent = r.active_handshake_id ? `Offer (${r.active_handshake_status})` : 'Send Offer';
+            btn.className = 'btn-emerald';
+            btn.style.marginTop = '4px';
+            btn.disabled = Boolean(r.active_handshake_id);
+            btn.onclick = async () => {
+              const hs = await api('POST', '/handshake/create', {
+                rider_session_id: r.rider_session_id,
+                trip_id: state.selectedTripId,
+                initiated_by: 'vehicle',
+              });
+              setActiveHandshake(hs);
+              await refreshWaiting();
+            };
+            div.appendChild(btn);
+            box.appendChild(div);
+          }
+        }
+      } catch (err) {
+        console.warn(err);
+      }
+    }
+
+    function setActiveHandshake(hs) {
+      state.activeHandshake = hs;
+      renderHandshake();
+    }
+
+    function renderHandshake() {
+      const hs = state.activeHandshake;
+      const isPending = hs && hs.status === 'pending';
+      const isAccepted = hs && hs.status === 'accepted';
+      el('btn-hs-accept').disabled = !isPending;
+      el('btn-hs-reject').disabled = !isPending;
+      el('btn-hs-boarded').disabled = !isAccepted;
+      el('btn-hs-noshow').disabled = !isAccepted;
+      if (!hs) {
+        el('hs-body').textContent = 'No active handshake.';
+        el('hs-countdown').textContent = '--';
+        return;
+      }
+      el('hs-body').innerHTML =
+        `<strong>${hs.handshake_id}</strong> • <span class="pill pill-${hs.status === 'accepted' ? 'live' : hs.status === 'pending' ? 'delayed' : 'stale'}">${hs.status}</span><br/>` +
+        `${hs.rider_display_name} ↔ ${hs.vehicle_code} (${hs.vehicle_type})<br/>` +
+        `<span class="muted">${hs.pickup_stop_name} → ${hs.drop_stop_name} • by ${hs.initiated_by}</span>`;
+      if (!isPending) el('hs-countdown').textContent = '0s';
+    }
+
+    setInterval(() => {
+      const hs = state.activeHandshake;
+      if (hs && hs.status === 'pending' && hs.expires_at) {
+        const rem = Math.max(0, Math.ceil((new Date(hs.expires_at).getTime() - Date.now()) / 1000));
+        el('hs-countdown').textContent = `${rem}s`;
+      }
+    }, 500);
+
+    function connectWS() {
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${proto}//${location.host}/ws/live?role=dashboard&id=console`;
+      const ws = new WebSocket(url);
+      state.ws = ws;
+      ws.onopen = () => {
+        el('ws-dot').classList.add('ok');
+        el('ws-label').textContent = 'WS Live';
+        logEvent('WS', 'Connected as dashboard/console');
+      };
+      ws.onclose = () => {
+        el('ws-dot').classList.remove('ok');
+        el('ws-label').textContent = 'Reconnecting...';
+        setTimeout(connectWS, 2500);
+      };
+      ws.onmessage = (evt) => {
+        let msg;
+        try { msg = JSON.parse(evt.data); } catch { return; }
+        const { event, data } = msg;
+        if (event === 'vehicle.moved') {
+          upsertVehicle(data, true);
+          return;
+        }
+        if (event === 'vehicle.status') {
+          upsertVehicle(data);
+          logEvent(event, `${data.trip_id} seats=${data.seats_available} route=${data.route_id}`);
+          if (state.riderSessionId) refreshMatches();
+          return;
+        }
+        if (event === 'clusters.updated') {
+          if (data.trip_id === state.selectedTripId) refreshWaiting();
+          logEvent(event, `${data.trip_id} ahead=${data.total_waiting_ahead}`);
+          return;
+        }
+        if (event === 'route.end_approaching') {
+          logEvent('GEOFENCE', `${data.trip_id} ${data.distance_to_final_stop_km}km to end (reverse=${data.reverse_route_id || 'none'})`, 'tag-geofence');
+          return;
+        }
+        if (event === 'demo.control') {
+          logEvent('DEMO', `${data.trip_id} action=${data.action}${data.mode ? ' mode=' + data.mode : ''}${data.polyline_index !== undefined ? ' poly=' + data.polyline_index : ''}`, 'tag-demo');
+          return;
+        }
+        if (event && event.startsWith('handshake.')) {
+          setActiveHandshake(data);
+          logEvent(event, `${data.handshake_id} status=${data.status}`);
+          refreshMatches();
+          refreshWaiting();
+          return;
+        }
+        logEvent(event || 'msg', JSON.stringify(data));
+      };
+    }
+
+    // Wire controls
+    el('theme-toggle').onclick = () => {
+      state.isDark = !state.isDark;
+      el('theme-toggle').textContent = state.isDark ? 'Light Map' : 'Dark Map';
+      map.setStyle(state.isDark ? STYLES.dark : STYLES.liberty);
+      map.once('style.load', () => {
+        addRouteLayers();
+        addStopMarkers();
+      });
+    };
+
+    el('vehicle-select').onchange = (e) => {
+      state.selectedTripId = e.target.value;
+      renderVehicleInspector();
+      refreshWaiting();
+    };
+
+    el('btn-create-rider').onclick = async () => {
+      const payload = {
+        pickup_stop_id: el('pickup-select').value,
+        drop_stop_id: el('drop-select').value,
+      };
+      if (!state.riderSessionId) {
+        const res = await api('POST', '/rider/session', {
+          display_name: el('rider-name').value || 'Demo Rider',
+          ...payload,
+        });
+        state.riderSessionId = res.rider_session_id;
+        el('rider-id-badge').textContent = res.rider_session_id;
+        el('btn-still-spot').disabled = false;
+        el('btn-got-ride').disabled = false;
+        logEvent('RIDER', `Created ${res.rider_session_id}`);
+      } else {
+        await api('PATCH', `/rider/session/${state.riderSessionId}`, {
+          ...payload,
+          got_a_ride: false,
+          still_at_spot: true,
+        });
+        logEvent('RIDER', `Updated ${state.riderSessionId}`);
+      }
+      await refreshMatches();
+      await refreshWaiting();
+    };
+
+    el('btn-still-spot').onclick = async () => {
+      if (!state.riderSessionId) return;
+      await api('PATCH', `/rider/session/${state.riderSessionId}`, { still_at_spot: true });
+      logEvent('RIDER', 'Confirmed still at spot');
+      await refreshMatches();
+    };
+
+    el('btn-got-ride').onclick = async () => {
+      if (!state.riderSessionId) return;
+      await api('PATCH', `/rider/session/${state.riderSessionId}`, { got_a_ride: true });
+      logEvent('RIDER', 'Marked got a ride');
+      await refreshMatches();
+      await refreshWaiting();
+    };
+
+    el('btn-toggle-seats').onclick = async () => {
+      const v = state.vehicles.get(state.selectedTripId);
+      if (!v) return;
+      const res = await api('PATCH', `/trip/${v.trip_id}/status`, {
+        seats_available: v.seats_available === false,
+      });
+      upsertVehicle(res);
+      await refreshMatches();
+    };
+
+    el('btn-flip-route').onclick = async () => {
+      const v = state.vehicles.get(state.selectedTripId);
+      if (!v) return;
+      const res = await api('PATCH', `/trip/${v.trip_id}/status`, { flip_return_route: true });
+      upsertVehicle(res);
+      await refreshMatches();
+      await refreshWaiting();
+    };
+
+    el('btn-refresh-waiting').onclick = () => refreshWaiting();
+
+    el('btn-add-ticket').onclick = async () => {
+      if (!state.selectedTripId) return;
+      const res = await api('POST', `/trip/${state.selectedTripId}/ticket`, {
+        fare_inr: Number(el('tkt-fare').value) || 60,
+        count: Number(el('tkt-count').value) || 1,
+        payment_mode: el('tkt-mode').value,
+      });
+      const wa = el('wa-summary');
+      wa.style.display = 'block';
+      wa.textContent = res.whatsapp_summary;
+      logEvent('HISAB', `₹${res.entry_total_inr} (${res.payment_mode}) Total=₹${res.totals.grand_total_inr}`);
+    };
+
+    async function respondHs(decision) {
+      const hs = state.activeHandshake;
+      if (!hs) return;
+      const actorRole = hs.initiated_by === 'rider' ? hs.vehicle_type : 'rider';
+      const res = await api('POST', `/handshake/${hs.handshake_id}/respond`, {
+        actor_role: actorRole,
+        decision,
+      });
+      setActiveHandshake(res);
+      await refreshMatches();
+      await refreshWaiting();
+    }
+
+    el('btn-hs-accept').onclick = () => respondHs('accept');
+    el('btn-hs-reject').onclick = () => respondHs('reject');
+
+    async function completeHs(outcome) {
+      const hs = state.activeHandshake;
+      if (!hs) return;
+      const res = await api('POST', `/handshake/${hs.handshake_id}/complete`, { outcome });
+      setActiveHandshake(res);
+      await refreshMatches();
+      await refreshWaiting();
+    }
+
+    el('btn-hs-boarded').onclick = () => completeHs('boarded');
+    el('btn-hs-noshow').onclick = () => completeHs('no_show');
+
+    async function runDemoAction(label, fn) {
+      try {
+        const msg = await fn();
+        showDemoToast(msg, false);
+        if (state.riderSessionId) await refreshMatches();
+        if (state.selectedTripId) await refreshWaiting();
+      } catch (err) {
+        showDemoToast(`${label} failed: ${err.message}`, true);
+      }
+    }
+
+    el('btn-demo-spawn').onclick = () =>
+      runDemoAction('Spawn Riders', async () => {
+        const res = await api('POST', '/demo/spawn-riders');
+        return `Spawned ${res.created_count} riders (3 Eklingji, 1 Delwara).`;
+      });
+
+    el('btn-demo-delayed').onclick = () =>
+      runDemoAction('GPS Delayed', async () => {
+        const res = await api('POST', `/demo/gps-age/${encodeURIComponent(state.selectedTripId)}`, { mode: 'delayed' });
+        return `${res.trip_id} -> ${res.freshness} (45s ago, ticks paused).`;
+      });
+
+    el('btn-demo-stale').onclick = () =>
+      runDemoAction('GPS Stale', async () => {
+        const res = await api('POST', `/demo/gps-age/${encodeURIComponent(state.selectedTripId)}`, { mode: 'stale' });
+        return `${res.trip_id} -> ${res.freshness} (150s ago, ticks paused).`;
+      });
+
+    el('btn-demo-live').onclick = () =>
+      runDemoAction('Resume GPS', async () => {
+        const res = await api('POST', `/demo/gps-age/${encodeURIComponent(state.selectedTripId)}`, { mode: 'live' });
+        return `${res.trip_id} -> ${res.freshness} (ticks resumed).`;
+      });
+
+    el('btn-demo-jump').onclick = () =>
+      runDemoAction('Jump Near End', async () => {
+        const res = await api('POST', `/demo/jump-end/${encodeURIComponent(state.selectedTripId)}`);
+        return `Jumped ${res.trip_id} to ${res.distance_to_end_km} km before end stop.`;
+      });
+
+    el('chk-show-filtered').onchange = (e) => {
+      state.showFiltered = e.target.checked;
+      for (const [tripId, marker] of state.vehicleMarkers.entries()) {
+        const v = state.vehicles.get(tripId);
+        if (v) applyMarkerVisual(v, marker);
+      }
+    };
+
+    el('btn-reset-demo').onclick = async () => {
+      const res = await api('POST', '/demo/reset');
+      state.vehicles.clear();
+      state.vehicleMarkers.forEach((m) => m.remove());
+      state.vehicleMarkers.clear();
+      state.matchedIds.clear();
+      state.filteredById.clear();
+      state.riderSessionId = null;
+      state.selectedTripId = '';
+      state.activeHandshake = null;
+      el('rider-id-badge').textContent = 'No session';
+      el('btn-still-spot').disabled = true;
+      el('btn-got-ride').disabled = true;
+      el('matched-list').innerHTML = '';
+      el('filter-summary').innerHTML = '';
+      el('filtered-details').style.display = 'none';
+      el('filtered-list').innerHTML = '';
+      el('waiting-list').innerHTML = '';
+      el('wa-summary').style.display = 'none';
+      renderVehicleSelect();
+      renderHandshake();
+      syncDemoTripButtons();
+      logEvent('RESET', JSON.stringify(res.cleared));
+    };
+
+    map.on('load', async () => {
+      syncDemoTripButtons();
+      await loadRoutes();
+      addRouteLayers();
+      connectWS();
+      setInterval(() => {
+        if (state.riderSessionId) refreshMatches();
+      }, 3000);
+    });
+  </script>
+</body>
+</html>
