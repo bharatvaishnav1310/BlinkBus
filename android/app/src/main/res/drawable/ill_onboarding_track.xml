@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="300dp"
+    android:viewportWidth="360"
+    android:viewportHeight="300">
+
+    <!-- Lowered slightly so top header logo stays completely clear on open canvas -->
+    <group android:translateY="6">
+
+        <!-- Subtle geometric map grid blocks (architectural, minimal) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.88"
+            android:pathData="M24,42 h76 a8,8 0 0,1 8,8 v44 a8,8 0 0,1 -8,8 h-76 a8,8 0 0,1 -8,-8 v-44 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.88"
+            android:pathData="M126,28 h92 a8,8 0 0,1 8,8 v52 a8,8 0 0,1 -8,8 h-92 a8,8 0 0,1 -8,-8 v-52 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.88"
+            android:pathData="M240,46 h96 a8,8 0 0,1 8,8 v60 a8,8 0 0,1 -8,8 h-96 a8,8 0 0,1 -8,-8 v-60 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.84"
+            android:pathData="M14,122 h68 a8,8 0 0,1 8,8 v72 a8,8 0 0,1 -8,8 h-68 a8,8 0 0,1 -8,-8 v-72 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.88"
+            android:pathData="M108,116 h108 a8,8 0 0,1 8,8 v64 a8,8 0 0,1 -8,8 h-108 a8,8 0 0,1 -8,-8 v-64 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.84"
+            android:pathData="M242,140 h102 a8,8 0 0,1 8,8 v62 a8,8 0 0,1 -8,8 h-102 a8,8 0 0,1 -8,-8 v-62 a8,8 0 0,1 8,-8 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.55"
+            android:pathData="M86,216 h126 a8,8 0 0,1 8,8 v34 a8,8 0 0,1 -8,8 h-126 a8,8 0 0,1 -8,-8 v-34 a8,8 0 0,1 8,-8 z" />
+
+        <!-- Subtle park tint block -->
+        <path
+            android:fillColor="#DCEEE7"
+            android:fillAlpha="0.85"
+            android:pathData="M250,150 h86 a6,6 0 0,1 6,6 v42 a6,6 0 0,1 -6,6 h-86 a6,6 0 0,1 -6,-6 v-42 a6,6 0 0,1 6,-6 z" />
+
+        <!-- Subtle remaining dashed route (Midnight Navy faint) -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#9FB3C8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:pathData="M206,120 C244,120 264,104 282,88" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#9FB3C8"
+            android:strokeWidth="3.5"
+            android:strokeLineCap="round"
+            android:pathData="M286,84 L290,80" />
+
+        <!-- Completed / Active live route path (Sunset Orange) -->
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F97316"
+            android:strokeWidth="5"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M62,216 C62,184 96,178 118,162 C142,144 150,120 194,120" />
+
+        <!-- Soft orange radar glow around live bus position -->
+        <path
+            android:fillColor="#F97316"
+            android:fillAlpha="0.11"
+            android:pathData="M194,76 a44,44 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#F97316"
+            android:fillAlpha="0.19"
+            android:pathData="M194,94 a26,26 0 1,1 -0.01,0 z" />
+
+        <!-- Origin Stop Dot -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#102A43"
+            android:strokeWidth="3.5"
+            android:pathData="M62,208 a8,8 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M62,212 a4,4 0 1,1 -0.01,0 z" />
+
+        <!-- Intermediate Stop Dot -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:strokeColor="#F97316"
+            android:strokeWidth="3"
+            android:pathData="M118,156 a6,6 0 1,1 -0.01,0 z" />
+
+        <!-- Destination Pin (Midnight Navy architectural teardrop) -->
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M294,48 C283,48 274,56.8 274,67.8 C274,82 294,102 294,102 C294,102 314,82 314,67.8 C314,56.8 305,48 294,48 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M294,61 a6.8,6.8 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M294,64.2 a3.6,3.6 0 1,1 -0.01,0 z" />
+
+        <!-- Sleek Live Bus Pill Marker (center focal point) -->
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.14"
+            android:pathData="M168,142 h52 a4,4 0 0,1 0,8 h-52 a4,4 0 0,1 0,-8 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M174,100 h40 a10,10 0 0,1 10,10 v22 a10,10 0 0,1 -10,10 h-40 a10,10 0 0,1 -10,-10 v-22 a10,10 0 0,1 10,-10 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M185,109 h18 a3,3 0 0,1 3,3 v13 a2,2 0 0,1 -2,2 h-2 v3 a1.2,1.2 0 0,1 -2.4,0 v-3 h-11.2 v3 a1.2,1.2 0 0,1 -2.4,0 v-3 h-2 a2,2 0 0,1 -2,-2 v-13 a3,3 0 0,1 3,-3 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M186,112 h16 v7 h-16 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M186.5,122.5 a1.7,1.7 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M201.5,122.5 a1.7,1.7 0 1,1 -0.01,0 z" />
+
+        <!-- Minimal floating ETA card (top left) -->
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.06"
+            android:pathData="M48,74 h84 a12,12 0 0,1 12,12 v28 a12,12 0 0,1 -12,12 h-84 a12,12 0 0,1 -12,-12 v-28 a12,12 0 0,1 12,-12 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M46,68 h84 a12,12 0 0,1 12,12 v28 a12,12 0 0,1 -12,12 h-84 a12,12 0 0,1 -12,-12 v-28 a12,12 0 0,1 12,-12 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M51,82 a4,4 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M62,82 h44 a2.5,2.5 0 0,1 0,5 h-44 a2.5,2.5 0 0,1 0,-5 z" />
+        <path
+            android:fillColor="#C4D1DF"
+            android:pathData="M49,98 h62 a2.5,2.5 0 0,1 0,5 h-62 a2.5,2.5 0 0,1 0,-5 z" />
+        <path
+            android:fillColor="#F97316"
+            android:fillAlpha="0.22"
+            android:pathData="M118,80 h12 a2.5,2.5 0 0,1 0,5 h-12 a2.5,2.5 0 0,1 0,-5 z" />
+    </group>
+</vector>

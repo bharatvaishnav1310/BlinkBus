@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="136dp"
+    android:height="90dp"
+    android:viewportWidth="136"
+    android:viewportHeight="90">
+
+    <!-- Soft background buildings (light slate on Pure White card) -->
+    <path
+        android:fillColor="#E9EFF6"
+        android:pathData="M18,72 v-26 h16 v26 z M38,72 v-38 h18 v38 z M62,72 v-20 h14 v20 z M88,72 v-30 h18 v30 z" />
+
+    <!-- Subtle shared-route arc connecting pickup pin to destination -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F97316"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M24,34 C48,14 82,14 108,28" />
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M24,31.5 a2.5,2.5 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#F97316"
+        android:strokeWidth="1.5"
+        android:pathData="M108,25.5 a2.5,2.5 0 1,1 -0.01,0 z" />
+
+    <!-- Road surface with subtle lane dashes -->
+    <path
+        android:fillColor="#DCE6F0"
+        android:pathData="M4,72 h128 a2,2 0 0,1 0,4 h-128 a2,2 0 0,1 0,-4 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16,73.2 h10 v1.5 h-10 z M38,73.2 h10 v1.5 h-10 z M60,73.2 h10 v1.5 h-10 z M82,73.2 h10 v1.5 h-10 z M104,73.2 h10 v1.5 h-10 z" />
+
+    <!-- Small decorative tree (minimal architectural lollipop) -->
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M14,60 h2 v12 h-2 z" />
+    <path
+        android:fillColor="#D1FAE5"
+        android:pathData="M15,47 a7.5,7.5 0 1,1 -0.01,0 z" />
+
+    <!-- Minimal Passenger hailing the shared ride (right side) -->
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.14"
+        android:pathData="M102,71 h16 a1.4,1.4 0 0,1 0,2.8 h-16 a1.4,1.4 0 0,1 0,-2.8 z" />
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M107,57 h3.2 v14 h-3.2 z M111.5,57 h3.2 v14 h-3.2 z" />
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M105,47 c0,-2.2 2,-3.6 5.8,-3.6 c3.8,0 5.8,1.4 5.8,3.6 l1,11 h-13.6 z" />
+    <!-- Slight waving arm holding phone -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#102A43"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M106,49 L99,43" />
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M96.5,39 h3.5 v5.5 h-3.5 z" />
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M110.8,34.5 a4.2,4.2 0 1,1 -0.01,0 z" />
+
+    <!-- Ground shadow under sedan -->
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.14"
+        android:pathData="M24,70 h68 a2,2 0 0,1 0,4 h-68 a2,2 0 0,1 0,-4 z" />
+
+    <!-- Modern compact sedan cabin -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M34,53 l7.5,-9.5 c1.8,-2 4.2,-3 7.2,-3 h16 c3,0 5.5,1.2 7.2,3.2 l6.6,9.3 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.24"
+        android:pathData="M44,42.5 h6 l-3.5,9.5 h-6 z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:fillAlpha="0.30"
+        android:pathData="M60,42.5 h5.5 l3.2,9.5 h-5.2 z" />
+
+    <!-- Sedan lower sculpted body (Sunset Orange) -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M24,54.5 c0,-2.6 2.2,-4.6 5,-4.6 h54 c4,0 7.2,2.5 8,6 l0.8,3.6 c0.4,2.4 -1.3,4.8 -3.8,4.8 h-60 c-2.4,0 -4,-1.8 -4,-4 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.32"
+        android:pathData="M29,55.5 h56 a1,1 0 0,1 0,2 h-56 a1,1 0 0,1 0,-2 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M83,54.8 h6.5 c0.8,0 1.2,1.5 0.6,2.8 h-7.1 z" />
+
+    <!-- Flush alloy wheels -->
+    <path
+        android:fillColor="#102A43"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M37,60 a5.6,5.6 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M37,63.5 a2.1,2.1 0 1,1 -0.01,0 z" />
+
+    <path
+        android:fillColor="#102A43"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.6"
+        android:pathData="M75,60 a5.6,5.6 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#E2E8F0"
+        android:pathData="M75,63.5 a2.1,2.1 0 1,1 -0.01,0 z" />
+</vector>

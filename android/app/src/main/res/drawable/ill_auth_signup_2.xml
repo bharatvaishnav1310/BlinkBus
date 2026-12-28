@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="184dp"
+    android:viewportWidth="320"
+    android:viewportHeight="184">
+
+    <!-- Shared concentric backdrop (identical geometry to ill_auth_signup_1!) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.60"
+        android:pathData="M160,12 a80,80 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#F97316"
+        android:strokeAlpha="0.32"
+        android:strokeWidth="1.6"
+        android:pathData="M160,26 a66,66 0 1,1 -0.01,0 z" />
+
+    <!-- Subtle back card layer (identical position) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#DCE6F0"
+        android:strokeWidth="1.2"
+        android:pathData="M86,52 h152 a14,14 0 0,1 14,14 v74 a14,14 0 0,1 -14,14 h-152 a14,14 0 0,1 -14,-14 v-74 a14,14 0 0,1 14,-14 z" />
+
+    <!-- Main Midnight Navy digital transit pass card (identical bounds!) -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M80,46 h148 a14,14 0 0,1 14,14 v72 a14,14 0 0,1 -14,14 h-148 a14,14 0 0,1 -14,-14 v-72 a14,14 0 0,1 14,-14 z" />
+
+    <!-- Left avatar circle inside pass (now completed with white ring glow) -->
+    <path
+        android:fillColor="#F97316"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2"
+        android:pathData="M108,66 a20,20 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M108,77 a6.5,6.5 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M96,98 c2.2,-6.8 21.8,-6.8 24,0 z" />
+
+    <!-- Abstract profile detail bars (identical layout) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M142,74 h72 a3,3 0 0,1 0,6 h-72 a3,3 0 0,1 0,-6 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.55"
+        android:pathData="M142,88 h54 a2.5,2.5 0 0,1 0,5 h-54 a2.5,2.5 0 0,1 0,-5 z" />
+
+    <!-- Soft dashed pass divider line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2A4A6B"
+        android:strokeWidth="1.6"
+        android:pathData="M84,114 h140" />
+
+    <!-- Lower pass metadata bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.38"
+        android:pathData="M88,125 h44 a2.2,2.2 0 0,1 0,4.4 h-44 a2.2,2.2 0 0,1 0,-4.4 z" />
+
+    <!-- STEP 2 EVOLUTION: Prominent Sunset Orange Security Shield Badge with Checkmark -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M226,104 L250,112 L250,132 C250,147 239,157 226,162 C213,157 202,147 202,132 L202,112 Z" />
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M226,108 L246,114.5 L246,131.5 C246,144 236.5,152.5 226,157 C215.5,152.5 206,144 206,131.5 L206,114.5 Z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M217.5,132 L223.5,138 L235.5,125.5" />
+
+    <!-- Matching verified top-right mini lock spark -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M236,36 a6,6 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.22"
+        android:pathData="M56,120 a4,4 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#F97316"
+        android:fillAlpha="0.35"
+        android:pathData="M62,56 a3.5,3.5 0 1,1 -0.01,0 z" />
+</vector>
+

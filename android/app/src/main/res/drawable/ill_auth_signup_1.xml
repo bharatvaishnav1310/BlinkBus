@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="184dp"
+    android:viewportWidth="320"
+    android:viewportHeight="184">
+
+    <!-- Shared concentric backdrop (matches ill_auth_signup_2 exactly!) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.60"
+        android:pathData="M160,12 a80,80 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#CBD8E6"
+        android:strokeWidth="1.4"
+        android:pathData="M160,26 a66,66 0 1,1 -0.01,0 z" />
+
+    <!-- Subtle back card layer -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#DCE6F0"
+        android:strokeWidth="1.2"
+        android:pathData="M86,52 h152 a14,14 0 0,1 14,14 v74 a14,14 0 0,1 -14,14 h-152 a14,14 0 0,1 -14,-14 v-74 a14,14 0 0,1 14,-14 z" />
+
+    <!-- Main Midnight Navy digital transit pass card (same exact bounds as step 2) -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M80,46 h148 a14,14 0 0,1 14,14 v72 a14,14 0 0,1 -14,14 h-148 a14,14 0 0,1 -14,-14 v-72 a14,14 0 0,1 14,-14 z" />
+
+    <!-- Left avatar circle inside pass (waiting to be filled/verified) -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M108,66 a20,20 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M108,77 a6.5,6.5 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M96,98 c2.2,-6.8 21.8,-6.8 24,0 z" />
+
+    <!-- Abstract profile detail bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M142,74 h72 a3,3 0 0,1 0,6 h-72 a3,3 0 0,1 0,-6 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.45"
+        android:pathData="M142,88 h54 a2.5,2.5 0 0,1 0,5 h-54 a2.5,2.5 0 0,1 0,-5 z" />
+
+    <!-- Soft dashed pass divider line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#2A4A6B"
+        android:strokeWidth="1.6"
+        android:pathData="M84,114 h140" />
+
+    <!-- Lower pass metadata bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.32"
+        android:pathData="M88,125 h44 a2.2,2.2 0 0,1 0,4.4 h-44 a2.2,2.2 0 0,1 0,-4.4 z" />
+    <path
+        android:fillColor="#F97316"
+        android:fillAlpha="0.80"
+        android:pathData="M182,124 h36 a3,3 0 0,1 0,6 h-36 a3,3 0 0,1 0,-6 z" />
+
+    <!-- Step 1 subtle floating corner dots (no lock yet!) -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M236,36 a6,6 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.22"
+        android:pathData="M56,120 a4,4 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#CBD8E6"
+        android:pathData="M254,116 a4.5,4.5 0 1,1 -0.01,0 z" />
+</vector>
+

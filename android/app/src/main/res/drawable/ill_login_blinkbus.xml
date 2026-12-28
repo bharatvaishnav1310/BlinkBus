@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="240dp"
+    android:viewportWidth="360"
+    android:viewportHeight="240">
+
+    <!-- Soft background atmospheric blob (blends seamlessly on #FFFFFF) -->
+    <path
+        android:fillColor="#F0F5FA"
+        android:pathData="M56,162 C44,120 74,64 134,54 C180,46 218,32 268,52 C314,70 330,126 306,168 C294,188 268,196 236,196 L96,196 C74,196 62,182 56,162 Z" />
+
+    <!-- Minimalist distant city skyline silhouettes -->
+    <path
+        android:fillColor="#E1EAF3"
+        android:pathData="M86,184 v-56 h24 v56 z M116,184 v-82 h32 v82 z M154,184 v-44 h22 v44 z M182,184 v-98 h34 v98 z M222,184 v-62 h26 v62 z M254,184 v-74 h30 v74 z" />
+
+    <!-- Tiny subtle building window dashes -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.65"
+        android:pathData="M123,112 h18 v3 h-18 z M123,121 h18 v3 h-18 z M123,130 h18 v3 h-18 z M190,96 h18 v3 h-18 z M190,106 h18 v3 h-18 z M190,116 h18 v3 h-18 z M262,120 h14 v3 h-14 z M262,130 h14 v3 h-14 z" />
+
+    <!-- Minimal curved clouds -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M78,72 h28 a8,8 0 0,0 0,-16 c-1,-6 -7,-10 -14,-10 c-6,0 -11,4 -13,9 c-5,1 -9,5 -9,10 a7,7 0 0,0 8,7 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M248,64 h24 a6,6 0 0,0 0,-12 c-1,-5 -6,-8 -11,-8 c-5,0 -9,3 -11,7 c-4,1 -7,4 -7,8 a5,5 0 0,0 5,5 z" />
+
+    <!-- Delicate sweeping teal live-route arc -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#12B8A6"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M88,122 C132,74 198,66 254,84" />
+
+    <!-- Floating route start dot -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#12B8A6"
+        android:strokeWidth="2.5"
+        android:pathData="M88,117 a5,5 0 1,1 -0.01,0 z" />
+
+    <!-- Floating destination map pin (top right) -->
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M266,52 C258.5,52 252.5,58 252.5,65.5 C252.5,75.5 266,89 266,89 C266,89 279.5,75.5 279.5,65.5 C279.5,58 273.5,52 266,52 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M266,60.2 a5.3,5.3 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M266,63 a2.5,2.5 0 1,1 -0.01,0 z" />
+
+    <!-- Clean minimal road / ground baseline -->
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.08"
+        android:pathData="M34,186 h292 a4,4 0 0,1 0,8 h-292 a4,4 0 0,1 0,-8 z" />
+
+    <!-- Minimalist bus stop sign pole (right side) -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M294,132 h3.5 v54 h-3.5 z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M286,118 h20 a3,3 0 0,1 3,3 v14 a3,3 0 0,1 -3,3 h-20 a3,3 0 0,1 -3,-3 v-14 a3,3 0 0,1 3,-3 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M291,124 h10 v6 h-10 z" />
+
+    <!-- Stylized minimalist commuter standing at bus stop holding phone -->
+    <!-- Shadow -->
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.12"
+        android:pathData="M250,185 h28 a2.5,2.5 0 0,1 0,5 h-28 a2.5,2.5 0 0,1 0,-5 z" />
+    <!-- Legs -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M259,160 h5 v25 h-5 z M266,160 h5 v25 h-5 z" />
+    <!-- Torso coat (Vibrant Teal) -->
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M256,136 C256,132 259,130 265,130 C271,130 274,132 274,136 L276,162 L254,162 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M265,113 a7.5,7.5 0 1,1 -0.01,0 z" />
+    <!-- Small glowing smartphone in hand -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M249,144 h6 a1.2,1.2 0 0,1 1.2,1.2 v9 a1.2,1.2 0 0,1 -1.2,1.2 h-6 a1.2,1.2 0 0,1 -1.2,-1.2 v-9 a1.2,1.2 0 0,1 1.2,-1.2 z" />
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M250.3,146.5 h3.4 v5.2 h-3.4 z" />
+
+    <!-- Subtle speed streaks trailing behind the bus -->
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M48,144 h20 a2.2,2.2 0 0,1 0,4.4 h-20 a2.2,2.2 0 0,1 0,-4.4 z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:fillAlpha="0.45"
+        android:pathData="M56,154 h14 a1.9,1.9 0 0,1 0,3.8 h-14 a1.9,1.9 0 0,1 0,-3.8 z" />
+
+    <!-- Ground shadow under EV Bus -->
+    <path
+        android:fillColor="#102A43"
+        android:fillAlpha="0.14"
+        android:pathData="M78,183 h142 a3.5,3.5 0 0,1 0,7 h-142 a3.5,3.5 0 0,1 0,-7 z" />
+
+    <!-- Aerodynamic roof AC pod -->
+    <path
+        android:fillColor="#E7EEF5"
+        android:strokeColor="#102A43"
+        android:strokeWidth="2.2"
+        android:pathData="M104,116 h56 c6,0 10,3 12,7 h-74 c1,-4 3,-7 6,-7 z" />
+
+    <!-- Main sculpted EV side-view bus body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#102A43"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round"
+        android:pathData="M88,123
+            L196,123
+            C208,123 216,130 220,141
+            L226,158
+            C227,162 227,168 226,172
+            C225,176 221,179 216,179
+            L86,179
+            C80,179 76,175 76,170
+            L76,135
+            C76,128 81,123 88,123 Z" />
+
+    <!-- Lower chassis Midnight Navy skirt -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M78,162 L225,162 L225,171 C224,175 220,178 216,178 L86,178 C81,178 78,174 78,170 Z" />
+
+    <!-- Signature sweeping Vibrant Teal livery ribbon -->
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M78,154 L222,154 L224,161.5 L78,161.5 Z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M78,154 L93,154 L85,144 L78,144 Z" />
+
+    <!-- Continuous panoramic flush glass strip -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M91,130
+            L194,130
+            C202,130 209,134 212,141
+            L215,150
+            C216,151.5 214,152.5 212,152.5
+            L91,152.5
+            C88.5,152.5 87,151 87,148.5
+            L87,134
+            C87,131.5 88.5,130 91,130 Z" />
+
+    <!-- Glass diagonal specular reflection sheen -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.22"
+        android:pathData="M112,130 L121,130 L111,152.5 L102,152.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.16"
+        android:pathData="M154,130 L163,130 L153,152.5 L144,152.5 Z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:fillAlpha="0.32"
+        android:pathData="M196,132 L203,132 L210,152.5 L202,152.5 Z" />
+
+    <!-- Boarding door seams -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#E7EEF5"
+        android:strokeWidth="1.6"
+        android:pathData="M172,153.5 v23 M186,153.5 v23" />
+
+    <!-- Red tail LED -->
+    <path
+        android:fillColor="#E05252"
+        android:pathData="M76,158 h4.5 v7 h-4.5 z" />
+
+    <!-- Warm Amber headlight / blink bar -->
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M216,162 h9.5 c1,0 1.4,2.4 0.8,4.6 h-10.3 z" />
+
+    <!-- Rear alloy wheel -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M112,165 a14,14 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M112,167.2 a11.8,11.8 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#E7EEF5"
+        android:pathData="M112,172.8 a6.2,6.2 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M112,176 a3,3 0 1,1 -0.01,0 z" />
+
+    <!-- Front alloy wheel -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M196,165 a14,14 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M196,167.2 a11.8,11.8 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#E7EEF5"
+        android:pathData="M196,172.8 a6.2,6.2 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M196,176 a3,3 0 1,1 -0.01,0 z" />
+</vector>
+

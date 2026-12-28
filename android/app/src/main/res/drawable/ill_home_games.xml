@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+
+    <path
+        android:fillColor="#E7F6EF"
+        android:pathData="M22,3 a19,19 0 1,1 -0.01,0 z" />
+
+    <!-- Minimal game controller silhouette -->
+    <path
+        android:fillColor="#0F766E"
+        android:pathData="M14,15 h16 c4.2,0 7.2,3.4 7.6,7.8 l0.6,6.4 c0.3,2.6 -2.2,4.4 -4.5,3.2 l-4.2,-2.4 h-15 l-4.2,2.4 c-2.3,1.2 -4.8,-0.6 -4.5,-3.2 l0.6,-6.4 c0.4,-4.4 3.4,-7.8 7.6,-7.8 z" />
+
+    <!-- Crisp D-pad -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13,20.5 h2.4 v6 h-2.4 z M11.2,22.3 h6 v2.4 h-6 z" />
+
+    <!-- Colorful action dots -->
+    <path
+        android:fillColor="#F97316"
+        android:pathData="M29,20 a1.8,1.8 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M26,23 a1.8,1.8 0 1,1 -0.01,0 z M32,23 a1.8,1.8 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M29,26 a1.8,1.8 0 1,1 -0.01,0 z" />
+</vector>
+

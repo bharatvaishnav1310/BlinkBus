@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="140dp"
+    android:height="120dp"
+    android:viewportWidth="140"
+    android:viewportHeight="120">
+
+    <!-- Soft circular halo -->
+    <path
+        android:fillColor="#F0F5FA"
+        android:pathData="M70,14 a46,46 0 1,1 -0.01,0 z" />
+
+    <!-- Subtle curved teal route line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#12B8A6"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:pathData="M24,74 C44,32 82,22 114,44" />
+
+    <!-- Floating pin dot at end of arc -->
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M114,39 a5,5 0 1,1 -0.01,0 z" />
+
+    <!-- Angled boarding pass / smart ticket card -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#102A43"
+        android:strokeWidth="2.4"
+        android:pathData="M34,40 L102,40 C106,40 109,43 109,47 L109,83 C109,87 106,90 102,90 L34,90 C30,90 27,87 27,83 L27,47 C27,43 30,40 34,40 Z" />
+
+    <!-- Teal ticket header stripe -->
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M28,47 C28,43.5 30.8,41 34,41 L102,41 C105.2,41 108,43.5 108,47 L108,56 L28,56 Z" />
+
+    <!-- Mini side-view bus emblem inside ticket header -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M38,46 h18 c2,0 3.5,1.5 4,3.5 l0.5,2.5 h-24 v-4 c0,-1.1 0.7,-2 1.5,-2 z" />
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M41,47.5 h5 v2.5 h-5 z M48,47.5 h6 l1.2,2.5 h-7.2 z" />
+
+    <!-- Ticket body detail lines -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M36,64 h34 a2,2 0 0,1 0,4 h-34 a2,2 0 0,1 0,-4 z" />
+    <path
+        android:fillColor="#E7EEF5"
+        android:pathData="M36,74 h26 a2,2 0 0,1 0,4 h-26 a2,2 0 0,1 0,-4 z" />
+
+    <!-- QR mini block on right side of ticket -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M82,63 h6 v6 h-6 z M91,63 h6 v6 h-6 z M82,72 h6 v6 h-6 z" />
+    <path
+        android:fillColor="#12B8A6"
+        android:pathData="M91,72 h6 v6 h-6 z" />
+
+    <!-- Small sparkle accent -->
+    <path
+        android:fillColor="#FFB547"
+        android:pathData="M116,74 l2.5,5.5 l5.5,2.5 l-5.5,2.5 l-2.5,5.5 l-2.5,-5.5 l-5.5,-2.5 l5.5,-2.5 z" />
+</vector>
+

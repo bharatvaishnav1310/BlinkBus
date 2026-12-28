@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="44"
+    android:viewportHeight="44">
+
+    <path
+        android:fillColor="#FFF3E4"
+        android:pathData="M22,3 a19,19 0 1,1 -0.01,0 z" />
+
+    <!-- Angled transit ticket stub -->
+    <group
+        android:pivotX="22"
+        android:pivotY="22"
+        android:rotation="-12">
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M10,14 h24 a3,3 0 0,1 3,3 v3.2 a2.2,2.2 0 0,0 0,4.4 v3.4 a3,3 0 0,1 -3,3 h-24 a3,3 0 0,1 -3,-3 v-3.4 a2.2,2.2 0 0,0 0,-4.4 v-3.2 a3,3 0 0,1 3,-3 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M14,19 h10 a1.3,1.3 0 0,1 0,2.6 h-10 a1.3,1.3 0 0,1 0,-2.6 z M14,24 h6 a1.3,1.3 0 0,1 0,2.6 h-6 a1.3,1.3 0 0,1 0,-2.6 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.65"
+            android:pathData="M28,17 h1.6 v11 h-1.6 z" />
+    </group>
+</vector>
+

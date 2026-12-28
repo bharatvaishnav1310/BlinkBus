@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="360dp"
+    android:height="300dp"
+    android:viewportWidth="360"
+    android:viewportHeight="300">
+
+    <!-- Lowered cleanly so top header logo stays completely clear of the navy card -->
+    <group android:translateY="18">
+
+        <!-- Soft concentric backdrop ring -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.60"
+            android:pathData="M180,34 a104,104 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#CBD8E6"
+            android:strokeWidth="1.5"
+            android:pathData="M180,52 a86,86 0 1,1 -0.01,0 z" />
+
+        <!-- Left floating sleek card (Lost & Found / Item recovery check) -->
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.06"
+            android:pathData="M56,96 h94 a14,14 0 0,1 14,14 v78 a14,14 0 0,1 -14,14 h-94 a14,14 0 0,1 -14,-14 v-78 a14,14 0 0,1 14,-14 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M52,90 h94 a14,14 0 0,1 14,14 v78 a14,14 0 0,1 -14,14 h-94 a14,14 0 0,1 -14,-14 v-78 a14,14 0 0,1 14,-14 z" />
+        <path
+            android:fillColor="#FFF3E4"
+            android:pathData="M74,108 a16,16 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M65,119 h18 a2.5,2.5 0 0,1 2.5,2.5 v9 a2.5,2.5 0 0,1 -2.5,2.5 h-18 a2.5,2.5 0 0,1 -2.5,-2.5 v-9 a2.5,2.5 0 0,1 2.5,-2.5 z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#F97316"
+            android:strokeWidth="2"
+            android:pathData="M70,119 v-3 a2,2 0 0,1 2,-2 h4 a2,2 0 0,1 2,2 v3" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M56,154 h56 a2.5,2.5 0 0,1 0,5 h-56 a2.5,2.5 0 0,1 0,-5 z" />
+        <path
+            android:fillColor="#C4D1DF"
+            android:pathData="M56,166 h72 a2.5,2.5 0 0,1 0,5 h-72 a2.5,2.5 0 0,1 0,-5 z" />
+        <path
+            android:fillColor="#C4D1DF"
+            android:pathData="M56,177 h44 a2.5,2.5 0 0,1 0,5 h-44 a2.5,2.5 0 0,1 0,-5 z" />
+
+        <!-- Right floating sleek card (Offline Games / Entertainment) -->
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.06"
+            android:pathData="M214,104 h96 a14,14 0 0,1 14,14 v74 a14,14 0 0,1 -14,14 h-96 a14,14 0 0,1 -14,-14 v-74 a14,14 0 0,1 14,-14 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M210,98 h96 a14,14 0 0,1 14,14 v74 a14,14 0 0,1 -14,14 h-96 a14,14 0 0,1 -14,-14 v-74 a14,14 0 0,1 14,-14 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M220,116 h16 a4,4 0 0,1 4,4 v16 a4,4 0 0,1 -4,4 h-16 a4,4 0 0,1 -4,-4 v-16 a4,4 0 0,1 4,-4 z" />
+        <path
+            android:fillColor="#E3ECF5"
+            android:pathData="M244,116 h16 a4,4 0 0,1 4,4 v16 a4,4 0 0,1 -4,4 h-16 a4,4 0 0,1 -4,-4 v-16 a4,4 0 0,1 4,-4 z" />
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M268,116 h16 a4,4 0 0,1 4,4 v16 a4,4 0 0,1 -4,4 h-16 a4,4 0 0,1 -4,-4 v-16 a4,4 0 0,1 4,-4 z" />
+        <path
+            android:fillColor="#C4D1DF"
+            android:pathData="M216,158 h68 a2.5,2.5 0 0,1 0,5 h-68 a2.5,2.5 0 0,1 0,-5 z" />
+        <path
+            android:fillColor="#C4D1DF"
+            android:pathData="M216,170 h48 a2.5,2.5 0 0,1 0,5 h-48 a2.5,2.5 0 0,1 0,-5 z" />
+
+        <!-- Center hero elevated pill card (Blink Connect — Verified & Private) -->
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.10"
+            android:pathData="M118,64 h132 a16,16 0 0,1 16,16 v68 a16,16 0 0,1 -16,16 h-132 a16,16 0 0,1 -16,-16 v-68 a16,16 0 0,1 16,-16 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M114,56 h132 a16,16 0 0,1 16,16 v68 a16,16 0 0,1 -16,16 h-132 a16,16 0 0,1 -16,-16 v-68 a16,16 0 0,1 16,-16 z" />
+
+        <!-- Minimal overlapping traveller avatars inside navy card -->
+        <path
+            android:fillColor="#F97316"
+            android:strokeColor="#102A43"
+            android:strokeWidth="3"
+            android:pathData="M148,78 a18,18 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M148,86 a5.5,5.5 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M139,106 c1.5,-5.5 16.5,-5.5 18,0 z" />
+
+        <path
+            android:fillColor="#E3ECF5"
+            android:strokeColor="#102A43"
+            android:strokeWidth="3"
+            android:pathData="M174,78 a18,18 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M174,86 a5.5,5.5 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:pathData="M165,106 c1.5,-5.5 16.5,-5.5 18,0 z" />
+
+        <!-- Verified orange checkmark badge overlapping right side -->
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M226,82 a14,14 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="2.8"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M219.5,96 L224,100.5 L233,91.5" />
+
+        <!-- Sleek abstract text bars in navy card -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M122,126 h72 a3,3 0 0,1 0,6 h-72 a3,3 0 0,1 0,-6 z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillAlpha="0.45"
+            android:pathData="M122,138 h46 a2.5,2.5 0 0,1 0,5 h-46 a2.5,2.5 0 0,1 0,-5 z" />
+
+        <!-- Floating subtle orange accent dot -->
+        <path
+            android:fillColor="#F97316"
+            android:pathData="M180,210 a6,6 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.22"
+            android:pathData="M162,213 a3,3 0 1,1 -0.01,0 z" />
+        <path
+            android:fillColor="#102A43"
+            android:fillAlpha="0.22"
+            android:pathData="M198,213 a3,3 0 1,1 -0.01,0 z" />
+    </group>
+</vector>
