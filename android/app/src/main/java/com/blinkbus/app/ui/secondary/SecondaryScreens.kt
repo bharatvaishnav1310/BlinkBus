@@ -1,10 +1,18 @@
 package com.blinkbus.app.ui.secondary
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
@@ -434,230 +442,354 @@ fun ProfileScreen(
     val notifications by MockRepository.notifications.collectAsState()
     val unreadCount = remember(notifications) { notifications.count { it.isUnread } }
     val initials = remember(profile.fullName) {
-        profile.fullName.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("").ifBlank { "B" }
+        profile.fullName.split(" ").mapNotNull { it.firstOrNull()?.uppercaseChar() }.take(2).joinToString("").ifBlank { "AS" }
     }
     val profileScroll = rememberScrollState()
+    val pageBg = Color(0xFFF3F6FA)
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF4F6FA))
+            .background(pageBg)
             .verticalScroll(profileScroll)
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(top = 8.dp, bottom = 108.dp, start = 18.dp, end = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+            .padding(top = 18.dp, bottom = 108.dp, start = 18.dp, end = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // Centered Profile Header on same scrollable canvas (no subtext)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-        ) {
-            Text(
-                text = "Profile",
-                color = MidnightNavy,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.2).sp,
-                modifier = Modifier.align(Alignment.Center)
-            )
-        }
-
-        // Signature Midnight Navy Identity Hero Card
-        Surface(
-            shape = RoundedCornerShape(24.dp),
+        // Left-aligned bold "Profile" heading (exact reference match)
+        Text(
+            text = "Profile",
             color = MidnightNavy,
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Box(modifier = Modifier.fillMaxWidth()) {
-                // Subtle warm Sunset Orange ambient radial glow in upper-right corner
-                Box(
-                    modifier = Modifier
-                        .size(160.dp)
-                        .align(Alignment.TopEnd)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(VibrantTeal.copy(alpha = 0.24f), Color.Transparent)
-                            )
-                        )
-                )
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .size(66.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(VibrantTeal, Color(0xFFEA580C))
-                                    )
-                                )
-                                .border(2.dp, PureWhite.copy(alpha = 0.72f), CircleShape)
-                        ) {
-                            Text(
-                                text = initials,
-                                color = PureWhite,
-                                fontSize = 22.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        Spacer(Modifier.width(16.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = profile.fullName,
-                                color = PureWhite,
-                                fontSize = 21.sp,
-                                fontWeight = FontWeight.Bold,
-                                letterSpacing = (-0.3).sp,
-                                maxLines = 1
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = profile.email,
-                                color = PureWhite.copy(alpha = 0.72f),
-                                fontSize = 13.sp,
-                                maxLines = 1
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = profile.phone,
-                                color = PureWhite.copy(alpha = 0.58f),
-                                fontSize = 12.sp,
-                                maxLines = 1
-                            )
-                        }
-                    }
+            fontSize = 31.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.6).sp,
+            modifier = Modifier.padding(start = 2.dp, bottom = 2.dp)
+        )
 
-                    Spacer(Modifier.height(20.dp))
-                    HorizontalDivider(color = PureWhite.copy(alpha = 0.12f))
-                    Spacer(Modifier.height(14.dp))
+        // Ticket-Style Midnight Navy Identity Card with Semicircular Side Notches & Dashed Line
+        ProfileTicketCard(
+            initials = initials,
+            fullName = profile.fullName,
+            email = profile.email,
+            phone = profile.phone,
+            tripsCount = bookings.size,
+            savedPlacesCount = recentSearches.size,
+            notchBgColor = pageBg
+        )
 
-                    // Live Profile Metric Strip
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        ProfileHeroStat(value = "${bookings.size}", label = "TRIPS", modifier = Modifier.weight(1f))
-                        Box(modifier = Modifier.width(1.dp).height(30.dp).background(PureWhite.copy(alpha = 0.14f)).align(Alignment.CenterVertically))
-                        ProfileHeroStat(value = "${recentSearches.size}", label = "SAVED", modifier = Modifier.weight(1f))
-                        Box(modifier = Modifier.width(1.dp).height(30.dp).background(PureWhite.copy(alpha = 0.14f)).align(Alignment.CenterVertically))
-                        ProfileHeroStat(value = "Active", label = "STATUS", valueColor = Color(0xFF4ADE80), modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-        }
-
-        // Quick Preference Summary Pills
+        // Two Pastel Quick-Action Bento Tiles (Notifications & Saved places)
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = PureWhite,
-                border = BorderStroke(1.dp, Color(0xFFE3E8F0)),
+                onClick = onOpenNotifications,
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFFFCEAD7),
                 modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Outlined.Language, null, tint = VibrantTeal, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text("LANGUAGE", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, color = TextMuted)
-                        Text(profile.language, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MidnightNavy, maxLines = 1)
-                    }
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = null,
+                        tint = Color(0xFFB45309),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Notifications",
+                        color = MidnightNavy,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = if (unreadCount > 0) "$unreadCount new updates" else "All caught up",
+                        color = Color(0xFF5A6577),
+                        fontSize = 12.5.sp,
+                        maxLines = 1
+                    )
                 }
             }
+
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = PureWhite,
-                border = BorderStroke(1.dp, Color(0xFFE3E8F0)),
+                onClick = {},
+                shape = RoundedCornerShape(22.dp),
+                color = Color(0xFFDEF1EB),
                 modifier = Modifier.weight(1f)
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Outlined.Tune, null, tint = MidnightNavy, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column {
-                        Text("CONTACT", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp, color = TextMuted)
-                        Text(profile.communicationPref, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = MidnightNavy, maxLines = 1)
-                    }
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)) {
+                    Icon(
+                        imageVector = Icons.Outlined.LocationOn,
+                        contentDescription = null,
+                        tint = Color(0xFF0F766E),
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "Saved places",
+                        color = MidnightNavy,
+                        fontSize = 15.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = profile.savedHome,
+                        color = Color(0xFF5A6577),
+                        fontSize = 12.5.sp,
+                        maxLines = 1
+                    )
                 }
             }
         }
 
-        // ACCOUNT section
-        ProfileSectionGroup(title = "ACCOUNT") {
-            ProfileSettingsRow(Icons.Outlined.Person, Color(0xFF2563EB), "Personal Information", profile.email)
-            HorizontalDivider(color = Color(0xFFF0F4F8), modifier = Modifier.padding(start = 62.dp))
-            ProfileSettingsRow(Icons.Outlined.LocationOn, VibrantTeal, "Saved Locations", profile.savedHome)
-            HorizontalDivider(color = Color(0xFFF0F4F8), modifier = Modifier.padding(start = 62.dp))
+        // "Your account" Grouped White Card
+        ProfileSectionGroup(title = "Your account") {
             ProfileSettingsRow(
-                icon = Icons.Outlined.Notifications,
-                accent = Color(0xFFD97706),
-                title = "Notifications",
-                subtitle = if (unreadCount > 0) "$unreadCount unread updates" else "All caught up",
-                badgeText = if (unreadCount > 0) "$unreadCount" else null,
-                onClick = onOpenNotifications
+                icon = Icons.Outlined.Person,
+                badgeBg = Color(0xFFEAF1FE),
+                iconTint = Color(0xFF2563EB),
+                title = "Personal information",
+                subtitle = "Name, email and phone"
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Outlined.Language,
+                badgeBg = Color(0xFFFCEBD8),
+                iconTint = Color(0xFFB45309),
+                title = "Language",
+                subtitle = profile.language
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Outlined.ChatBubbleOutline,
+                badgeBg = Color(0xFFEEF2F6),
+                iconTint = Color(0xFF1E293B),
+                title = "Contact preference",
+                subtitle = profile.communicationPref
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Outlined.VerifiedUser,
+                badgeBg = Color(0xFFE1F3EC),
+                iconTint = Color(0xFF0F766E),
+                title = "Privacy and security",
+                subtitle = "Location hidden in Blink Connect"
             )
         }
 
-        // PREFERENCES section
-        ProfileSectionGroup(title = "PREFERENCES") {
-            ProfileSettingsRow(Icons.Outlined.Security, Color(0xFF0F766E), "Privacy & Security", "Location hidden in Blink Connect")
-            HorizontalDivider(color = Color(0xFFF0F4F8), modifier = Modifier.padding(start = 62.dp))
-            ProfileSettingsRow(Icons.Outlined.Language, Color(0xFF4F46E5), "App Language", profile.language)
+        // "Support and more" Grouped White Card
+        ProfileSectionGroup(title = "Support and more") {
+            ProfileSettingsRow(
+                icon = Icons.Outlined.HelpOutline,
+                badgeBg = Color(0xFFEEF2F6),
+                iconTint = Color(0xFF1E293B),
+                title = "Help and support",
+                subtitle = "FAQs and complaints"
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Outlined.Description,
+                badgeBg = Color(0xFFEEF2F6),
+                iconTint = Color(0xFF1E293B),
+                title = "Terms and conditions",
+                subtitle = "How BlinkBus works"
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Outlined.Storage,
+                badgeBg = Color(0xFFEEF2F6),
+                iconTint = Color(0xFF1E293B),
+                title = "Demo data",
+                subtitle = "For developers",
+                onClick = onOpenDemoManager
+            )
+            HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
+            ProfileSettingsRow(
+                icon = Icons.Rounded.DirectionsBus,
+                badgeBg = Color(0xFFEEF2F6),
+                iconTint = Color(0xFF1E293B),
+                title = "Backend roles",
+                subtitle = "NH 58 live Rider, Conductor & Cab",
+                onClick = onOpenLegacyRoles
+            )
         }
 
-        // DEVELOPER section
-        ProfileSectionGroup(title = "DEVELOPER") {
-            ProfileSettingsRow(Icons.Outlined.DeveloperMode, MidnightNavy, "Demo Data Manager", "Control simulated buses, ETAs & rides", onClick = onOpenDemoManager)
-            HorizontalDivider(color = Color(0xFFF0F4F8), modifier = Modifier.padding(start = 62.dp))
-            ProfileSettingsRow(Icons.Rounded.DirectionsBus, Color(0xFF0E7490), "NH 58 Live Backend Roles", "Legacy Rider, Conductor & Cab HUD", onClick = onOpenLegacyRoles)
-        }
-
-        // SUPPORT section
-        ProfileSectionGroup(title = "SUPPORT") {
-            ProfileSettingsRow(Icons.Outlined.HelpOutline, Color(0xFF475569), "Help & Support", "FAQ & safety guidance")
-            HorizontalDivider(color = Color(0xFFF0F4F8), modifier = Modifier.padding(start = 62.dp))
-            ProfileSettingsRow(Icons.Outlined.Info, Color(0xFF64748B), "About BlinkBus", "One App. Every Journey. · v1.0.0")
-        }
-
-        // Clean Standalone Logout Action
+        // Clean Outlined Log out Button
         Surface(
             onClick = onLogout,
             shape = RoundedCornerShape(18.dp),
-            color = Color(0xFFFEF2F2),
-            border = BorderStroke(1.dp, Color(0xFFFECACA)),
-            modifier = Modifier.fillMaxWidth().height(54.dp)
+            color = PureWhite,
+            border = BorderStroke(1.2.dp, Color(0xFFE5CEC9)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Outlined.Logout, null, tint = StatusRed, modifier = Modifier.size(19.dp))
-                Spacer(Modifier.width(9.dp))
-                Text("Log Out", color = StatusRed, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = "Log out",
+                    color = Color(0xFF993026),
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ProfileHeroStat(
+private fun ProfileTicketCard(
+    initials: String,
+    fullName: String,
+    email: String,
+    phone: String,
+    tripsCount: Int,
+    savedPlacesCount: Int,
+    notchBgColor: Color
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(28.dp))
+            .background(MidnightNavy)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Top Identity Row: Orange Squircle Initials + Name, Email, Phone
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 22.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(VibrantTeal)
+                ) {
+                    Text(
+                        text = initials,
+                        color = MidnightNavy,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    )
+                }
+                Spacer(Modifier.width(18.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = fullName,
+                        color = PureWhite,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.3).sp,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = email,
+                        color = PureWhite.copy(alpha = 0.78f),
+                        fontSize = 13.5.sp,
+                        maxLines = 1
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = phone,
+                        color = PureWhite.copy(alpha = 0.68f),
+                        fontSize = 13.5.sp,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            // Perforation Divider Row: Left semicircular notch + dashed line + Right semicircular notch
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(22.dp)
+            ) {
+                val midY = size.height / 2f
+                val notchRadius = 11.dp.toPx()
+
+                // Dashed perforation line stretching between notches
+                drawLine(
+                    color = Color.White.copy(alpha = 0.25f),
+                    start = Offset(notchRadius + 8.dp.toPx(), midY),
+                    end = Offset(size.width - notchRadius - 8.dp.toPx(), midY),
+                    strokeWidth = 1.6.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 12f), 0f)
+                )
+
+                // Left & right ticket cutout notches matching screen background
+                drawCircle(
+                    color = notchBgColor,
+                    radius = notchRadius,
+                    center = Offset(0f, midY)
+                )
+                drawCircle(
+                    color = notchBgColor,
+                    radius = notchRadius,
+                    center = Offset(size.width, midY)
+                )
+            }
+
+            // Lower Stats Row: Trips | Saved places | Active Account
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 24.dp),
+                verticalAlignment = Alignment.Top
+            ) {
+                ProfileTicketStat(
+                    value = "$tripsCount",
+                    label = "Trips",
+                    modifier = Modifier.weight(0.9f)
+                )
+                ProfileTicketStat(
+                    value = "$savedPlacesCount",
+                    label = "Saved places",
+                    modifier = Modifier.weight(1.1f)
+                )
+                ProfileTicketStat(
+                    value = "Active",
+                    label = "Account",
+                    valueColor = Color(0xFF4ADE80),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileTicketStat(
     value: String,
     label: String,
     valueColor: Color = PureWhite,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = valueColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(2.dp))
-        Text(label, color = PureWhite.copy(alpha = 0.54f), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+    Column(modifier = modifier, horizontalAlignment = Alignment.Start) {
+        Text(
+            text = value,
+            color = valueColor,
+            fontSize = 23.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = (-0.4).sp,
+            maxLines = 1
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = label,
+            color = PureWhite.copy(alpha = 0.62f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Normal,
+            maxLines = 1
+        )
     }
 }
 
@@ -666,19 +798,17 @@ private fun ProfileSectionGroup(
     title: String,
     content: @Composable () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = title,
-            color = TextMuted,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.2.sp,
-            modifier = Modifier.padding(start = 6.dp)
+            color = Color(0xFF5A6577),
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(start = 4.dp)
         )
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = PureWhite,
-            border = BorderStroke(1.dp, Color(0xFFE3E8F0)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -691,45 +821,50 @@ private fun ProfileSectionGroup(
 @Composable
 private fun ProfileSettingsRow(
     icon: ImageVector,
-    accent: Color,
+    badgeBg: Color,
+    iconTint: Color,
     title: String,
     subtitle: String,
-    badgeText: String? = null,
     onClick: () -> Unit = {}
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 13.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(accent.copy(alpha = 0.11f)),
+                .size(40.dp)
+                .clip(RoundedCornerShape(13.dp))
+                .background(badgeBg),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(19.dp))
+            Icon(icon, null, tint = iconTint, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = MidnightNavy)
-            Text(subtitle, fontSize = 12.sp, color = TextSecondary, maxLines = 1)
+            Text(
+                text = title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = MidnightNavy
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                text = subtitle,
+                fontSize = 12.5.sp,
+                color = Color(0xFF64748B),
+                maxLines = 1
+            )
         }
-        if (badgeText != null) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(VibrantTeal)
-                    .padding(horizontal = 8.dp, vertical = 2.dp)
-            ) {
-                Text(badgeText, color = PureWhite, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.width(6.dp))
-        }
-        Icon(Icons.Outlined.ChevronRight, null, tint = TextMuted, modifier = Modifier.size(19.dp))
+        Icon(
+            imageVector = Icons.Outlined.ChevronRight,
+            contentDescription = null,
+            tint = Color(0xFF64748B),
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
