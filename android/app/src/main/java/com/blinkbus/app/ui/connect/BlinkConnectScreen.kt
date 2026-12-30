@@ -41,6 +41,7 @@ import com.blinkbus.app.data.mock.SocialProfile
 import com.blinkbus.app.ui.components.BadgeTone
 import com.blinkbus.app.ui.components.BlinkBadge
 import com.blinkbus.app.ui.components.BlinkCard
+import com.blinkbus.app.ui.components.BlinkRiseToggle
 import com.blinkbus.app.ui.components.BlinkChipRow
 import com.blinkbus.app.ui.components.BlinkPrimaryButton
 import com.blinkbus.app.ui.components.BlinkSecondaryButton
@@ -97,10 +98,9 @@ fun BlinkConnectScreen(onBack: () -> Unit) {
                         Text("Allow Incoming Messages", style = MaterialTheme.typography.titleSmall, color = MidnightNavy)
                         Text("You stay in control. Exact locations & phone numbers are never shared.", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
                     }
-                    Switch(
+                    BlinkRiseToggle(
                         checked = user.connectConsentGiven,
-                        onCheckedChange = { checked -> MockRepository.updateProfile { it.copy(connectConsentGiven = checked) } },
-                        colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = VibrantTeal)
+                        onCheckedChange = { checked -> MockRepository.updateProfile { it.copy(connectConsentGiven = checked) } }
                     )
                 }
             }

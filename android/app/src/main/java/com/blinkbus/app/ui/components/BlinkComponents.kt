@@ -1,9 +1,27 @@
 package com.blinkbus.app.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.sp
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +47,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.graphicsLayer
@@ -606,6 +625,85 @@ fun InitialsAvatar(
             color = textColor,
             fontWeight = FontWeight.Bold
         )
+    }
+}
+
+/**
+ * Custom toggle switch with a smooth "rise up & glide across" knob arc animation.
+ * Provides generous vertical canvas headroom (44.dp container around a 28.dp track)
+ * so the elevated, scaled knob never gets clipped at the top or bottom edges.
+ */
+@Composable
+fun BlinkRiseToggle(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    checkedTrackColor: Color = VibrantTeal,
+    uncheckedTrackColor: Color = Color(0xFFD2DCE6)
+) {
+    val progress by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = tween(durationMillis = 320, easing = FastOutSlowInEasing),
+        label = "rise_toggle_progress"
+    )
+    // Parabolic arc: 0 at rest on either side, peaks at 1.0 mid-travel
+    val arc = sin(progress * PI.toFloat()).coerceIn(0f, 1f)
+    val trackColor = lerp(uncheckedTrackColor, checkedTrackColor, progress)
+    val knobScale = 1f + 0.24f * arc
+    val density = LocalDensity.current
+
+    val trackWidth = 52.dp
+    val trackHeight = 28.dp
+    val knobSize = 22.dp
+    val knobPadding = 3.dp
+    val travelDistance = trackWidth - knobSize - (knobPadding * 2)
+
+    // Generous outer canvas height (44.dp) prevents any clipping when the knob rises & scales
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .width(60.dp)
+            .height(44.dp)
+            .clickable(
+                enabled = enabled,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onCheckedChange(!checked) }
+    ) {
+        // Track pill
+        Box(
+            modifier = Modifier
+                .width(trackWidth)
+                .height(trackHeight)
+                .clip(RoundedCornerShape(999.dp))
+                .background(trackColor)
+        )
+
+        // Elevated sliding knob rendered OUTSIDE the clipped track so it can rise freely
+        Box(
+            modifier = Modifier
+                .width(trackWidth)
+                .height(44.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .padding(start = knobPadding + travelDistance * progress)
+                    .size(knobSize)
+                    .graphicsLayer {
+                        scaleX = knobScale
+                        scaleY = knobScale
+                        // Smooth upward rise mid-transition
+                        translationY = with(density) { (-3.5).dp.toPx() * arc }
+                        shadowElevation = with(density) { (2.5f + 7f * arc).dp.toPx() }
+                        shape = CircleShape
+                        clip = false
+                    }
+                    .clip(CircleShape)
+                    .background(PureWhite)
+            )
+        }
     }
 }
 

@@ -73,13 +73,33 @@ object MockRepository {
 
     // ─── Saved/Recent Locations ──────────────────────────────────────────────
     val popularRoutes = listOf(
-        "Central Bus Stand" to "Railway Station",
-        "City Centre" to "University",
-        "Railway Station" to "Airport",
-        "University" to "Central Bus Stand"
+        "Udaipur" to "Chittorgarh",
+        "Chittorgarh" to "Udaipur",
+        "Udaipur" to "Mangalwad Chauraha",
+        "Udaipur" to "Fatehnagar",
+        "Udaipur" to "Nathdwara",
+        "Chittorgarh" to "Nimbahera"
     )
 
     val allLocations = listOf(
+        "Udaipur",
+        "Debari",
+        "Dabok",
+        "Bhatewar",
+        "Kir Ki Chowki",
+        "Mangalwad Chauraha",
+        "Bhadsoda",
+        "Bansen",
+        "Mavli",
+        "Fatehnagar",
+        "Bhupalsagar",
+        "Kapasan",
+        "Chittorgarh",
+        "Nimbahera",
+        "Sukher",
+        "Eklingji",
+        "Delwara",
+        "Nathdwara",
         "Central Bus Stand",
         "Railway Station",
         "City Centre",
@@ -91,8 +111,46 @@ object MockRepository {
         "Heritage Museum"
     )
 
+    private val _selectedBusClass = MutableStateFlow<BusClass?>(null)
+    val selectedBusClass: StateFlow<BusClass?> = _selectedBusClass.asStateFlow()
+
+    fun setSelectedBusClass(busClass: BusClass?) {
+        _selectedBusClass.value = busClass
+    }
+
+    private val _searchOrigin = MutableStateFlow("")
+    val searchOrigin: StateFlow<String> = _searchOrigin.asStateFlow()
+
+    private val _searchDestination = MutableStateFlow("")
+    val searchDestination: StateFlow<String> = _searchDestination.asStateFlow()
+
+    private val _searchDate = MutableStateFlow(java.time.LocalDate.now())
+    val searchDate: StateFlow<java.time.LocalDate> = _searchDate.asStateFlow()
+
+    // Remembers the last query that finished loading so navigating back skips re-running the skeleton animation
+    var lastCompletedBusSearchKey: String? = null
+
+    fun setSearchOrigin(origin: String) {
+        _searchOrigin.value = origin
+    }
+
+    fun setSearchDestination(destination: String) {
+        _searchDestination.value = destination
+    }
+
+    fun setSearchDate(date: java.time.LocalDate) {
+        _searchDate.value = date
+    }
+
+    fun clearBusSearch() {
+        _searchOrigin.value = ""
+        _searchDestination.value = ""
+        _searchDate.value = java.time.LocalDate.now()
+        lastCompletedBusSearchKey = null
+    }
+
     private val _recentSearches = MutableStateFlow(
-        listOf("Central Bus Stand → Railway Station", "City Centre → University", "Railway Station → Airport")
+        listOf("Udaipur → Chittorgarh", "Udaipur → Mangalwad Chauraha", "Central Bus Stand → Railway Station")
     )
     val recentSearches: StateFlow<List<String>> = _recentSearches.asStateFlow()
 
@@ -101,9 +159,434 @@ object MockRepository {
         _recentSearches.update { (listOf(entry) + it.filterNot { item -> item == entry }).take(5) }
     }
 
+    fun clearRecentSearches() {
+        _recentSearches.value = emptyList()
+    }
+
+    fun removeRecentSearch(entry: String) {
+        _recentSearches.update { it.filterNot { item -> item == entry } }
+    }
+
+    private fun formatMinToTime(totalMinutes: Int): String {
+        val wrapped = ((totalMinutes % (24 * 60)) + (24 * 60)) % (24 * 60)
+        val h24 = wrapped / 60
+        val m = wrapped % 60
+        val ampm = if (h24 >= 12) "PM" else "AM"
+        val h12 = when {
+            h24 == 0 -> 12
+            h24 > 12 -> h24 - 12
+            else -> h24
+        }
+        return String.format(Locale.US, "%02d:%02d %s", h12, m, ampm)
+    }
+
+    private data class StopDef(
+        val name: String,
+        val distanceKm: Float,
+        val mapX: Float,
+        val mapY: Float
+    )
+
+    private fun buildInterpolatedStops(
+        prefix: String,
+        depTime: String,
+        arrTime: String,
+        defs: List<StopDef>
+    ): List<BusStop> {
+        val startMin = parseMinutesOfDay(depTime) ?: 390
+        val rawEndMin = parseMinutesOfDay(arrTime) ?: (startMin + 140)
+        val totalMin = if (rawEndMin <= startMin) (rawEndMin + 24 * 60 - startMin) else (rawEndMin - startMin)
+        val totalKm = defs.last().distanceKm.coerceAtLeast(1f)
+        return defs.mapIndexed { idx, s ->
+            val ratio = s.distanceKm / totalKm
+            val t = formatMinToTime(startMin + kotlin.math.round(totalMin * ratio).toInt())
+            BusStop("${prefix}_${idx + 1}", s.name, t, t, s.mapX, s.mapY, s.distanceKm)
+        }
+    }
+
+    private fun reverseStopDefs(defs: List<StopDef>): List<StopDef> {
+        val maxDist = defs.last().distanceKm
+        return defs.reversed().map { it.copy(distanceKm = maxDist - it.distanceKm) }
+    }
+
+    // Route 1: NH-27 (Udaipur ↔ Chittorgarh, 114.2 km) — exact OSM highway-projected distances via Mangalwad Chauraha
+    private val udrChgNh27Defs = listOf(
+        StopDef("Udaipur", 0f, 0.08f, 0.78f),
+        StopDef("Debari", 9.5f, 0.17f, 0.71f),
+        StopDef("Dabok", 18.2f, 0.25f, 0.65f),
+        StopDef("Bhatewar", 33.1f, 0.37f, 0.56f),
+        StopDef("Kir Ki Chowki", 51.6f, 0.50f, 0.48f),
+        StopDef("Mangalwad Chauraha", 63.2f, 0.59f, 0.42f),
+        StopDef("Bhadsoda", 77.6f, 0.70f, 0.35f),
+        StopDef("Bansen", 86.5f, 0.78f, 0.29f),
+        StopDef("Chittorgarh", 114.2f, 0.92f, 0.20f)
+    )
+    private val chgUdrNh27Defs = reverseStopDefs(udrChgNh27Defs)
+
+    // Route 2: SH-9 (Udaipur ↔ Mavli ↔ Fatehnagar ↔ Bhupalsagar ↔ Kapasan ↔ Chittorgarh, 118 km)
+    private val udrChgSh9Defs = listOf(
+        StopDef("Udaipur", 0f, 0.08f, 0.78f),
+        StopDef("Debari", 12f, 0.18f, 0.69f),
+        StopDef("Dabok", 19f, 0.27f, 0.61f),
+        StopDef("Mavli", 40f, 0.40f, 0.46f),
+        StopDef("Fatehnagar", 53f, 0.52f, 0.35f),
+        StopDef("Bhupalsagar", 66f, 0.63f, 0.29f),
+        StopDef("Kapasan", 81f, 0.75f, 0.25f),
+        StopDef("Chittorgarh", 118f, 0.92f, 0.20f)
+    )
+    private val chgUdrSh9Defs = reverseStopDefs(udrChgSh9Defs)
+
+    // Route 3: NH-58 (Udaipur ↔ Sukher ↔ Eklingji ↔ Delwara ↔ Nathdwara, 48 km)
+    private val udrNtdNh58Defs = listOf(
+        StopDef("Udaipur", 0f, 0.18f, 0.80f),
+        StopDef("Sukher", 10f, 0.30f, 0.66f),
+        StopDef("Eklingji", 22f, 0.46f, 0.50f),
+        StopDef("Delwara", 27f, 0.58f, 0.39f),
+        StopDef("Nathdwara", 48f, 0.82f, 0.20f)
+    )
+    private val ntdUdrNh58Defs = reverseStopDefs(udrNtdNh58Defs)
+
+    // Route 4: NH-27 + NH-79 (Udaipur ↔ Chittorgarh ↔ Nimbahera, 149 km)
+    private val udrNmbNh79Defs = udrChgNh27Defs + listOf(
+        StopDef("Nimbahera", 149f, 0.96f, 0.42f)
+    )
+    private val nmbUdrNh79Defs = reverseStopDefs(udrNmbNh79Defs)
+
+    // Short Fatehnagar ↔ Udaipur SH-9 segment (53 km)
+    private val ftnUdrSh9Defs = reverseStopDefs(udrChgSh9Defs.take(5))
+
+    private fun scheduledBus(
+        id: String,
+        operator: String,
+        busNumber: String,
+        busType: String,
+        depTime: String,
+        arrTime: String,
+        defs: List<StopDef>,
+        viaLabel: String,
+        logoRes: Int,
+        availableSeats: Int = 18,
+        totalSeats: Int = 42,
+        driverName: String = "Bhawani Singh",
+        conductorName: String = "Khemraj Meena"
+    ): DemoBus {
+        val stops = buildInterpolatedStops(id, depTime, arrTime, defs)
+        val startMin = parseMinutesOfDay(depTime) ?: 0
+        val endMin = parseMinutesOfDay(arrTime) ?: 0
+        val diff = if (endMin <= startMin) (endMin + 24 * 60 - startMin) else (endMin - startMin)
+        val h = diff / 60
+        val m = diff % 60
+        val dur = when {
+            h == 0 -> "${m} min"
+            m == 0 -> "${h}h"
+            else -> "${h}h ${m}m"
+        }
+        val occCount = (totalSeats - availableSeats).coerceAtLeast(0)
+        val baseFare = BusClass.fromBusType(busType).computeFare(defs.last().distanceKm)
+        return DemoBus(
+            id = id,
+            operator = operator,
+            busNumber = busNumber,
+            busType = busType,
+            origin = defs.first().name,
+            destination = defs.last().name,
+            departureTime = depTime,
+            arrivalTime = arrTime,
+            duration = dur,
+            fare = baseFare,
+            availableSeats = availableSeats,
+            totalSeats = totalSeats,
+            occupiedSeatNumbers = (1..occCount).toSet(),
+            supportsSeatMap = true,
+            trackingAvailable = true,
+            status = BusStatus.ON_TIME,
+            currentStopIndex = 1,
+            progressBetweenStops = 0.25f,
+            distanceAwayKm = 3.6f,
+            etaMinutes = 11,
+            lastSimulatedUpdate = "Published timetable",
+            driverName = driverName,
+            driverInitials = driverName.split(" ").take(2).joinToString("") { it.first().toString() },
+            conductorName = conductorName,
+            conductorInitials = conductorName.split(" ").take(2).joinToString("") { it.first().toString() },
+            isMoving = true,
+            stops = stops,
+            logoRes = logoRes,
+            viaLabel = viaLabel
+        )
+    }
+
     // ─── Buses & Simulation ──────────────────────────────────────────────────
-    private val initialBuses = listOf(
-        DemoBus(
+    // Real RSRTC schedules sourced from published Rajasthan Roadways timetables (rajasthangraminbus.in).
+    // Intermediate stop arrival times are proportionally interpolated by verified highway distance.
+    private val initialBuses = buildList {
+        // 1. Real RSRTC Udaipur → Chittorgarh (via NH-27, 42 daily services)
+        val rsrtcUdrChg = listOf(
+            Triple("Sleeper Semi-Deluxe", "03:15 AM", "05:30 AM"),
+            Triple("Semi-Deluxe", "06:30 AM", "09:00 AM"),
+            Triple("Ordinary", "07:35 AM", "10:35 AM"),
+            Triple("Express", "07:50 AM", "10:30 AM"),
+            Triple("Express", "08:25 AM", "10:55 AM"),
+            Triple("Ordinary", "08:45 AM", "11:45 AM"),
+            Triple("Semi-Deluxe", "08:50 AM", "11:20 AM"),
+            Triple("Express", "09:20 AM", "11:40 AM"),
+            Triple("Ordinary", "09:30 AM", "12:30 PM"),
+            Triple("Express", "09:45 AM", "12:20 PM"),
+            Triple("Super Luxury", "10:00 AM", "12:00 PM"),
+            Triple("Express", "10:25 AM", "12:55 PM"),
+            Triple("Ordinary", "10:50 AM", "01:50 PM"),
+            Triple("Express", "11:00 AM", "01:15 PM"),
+            Triple("Express", "11:20 AM", "01:50 PM"),
+            Triple("Ordinary", "11:30 AM", "02:30 PM"),
+            Triple("Express", "12:00 PM", "02:40 PM"),
+            Triple("Ordinary", "12:15 PM", "03:00 PM"),
+            Triple("Semi-Deluxe", "12:30 PM", "02:50 PM"),
+            Triple("Ordinary", "12:45 PM", "03:45 PM"),
+            Triple("Express", "01:05 PM", "03:45 PM"),
+            Triple("Express", "01:25 PM", "03:45 PM"),
+            Triple("Express", "01:45 PM", "04:15 PM"),
+            Triple("Ordinary", "02:00 PM", "05:00 PM"),
+            Triple("Express", "02:00 PM", "04:30 PM"),
+            Triple("Express", "02:15 PM", "04:50 PM"),
+            Triple("Ordinary", "02:30 PM", "05:30 PM"),
+            Triple("Express", "02:40 PM", "05:20 PM"),
+            Triple("Express", "03:10 PM", "05:40 PM"),
+            Triple("Express", "03:25 PM", "05:55 PM"),
+            Triple("Express", "03:45 PM", "06:10 PM"),
+            Triple("Express", "04:00 PM", "06:30 PM"),
+            Triple("Express", "04:20 PM", "06:50 PM"),
+            Triple("Express", "04:20 PM", "06:45 PM"),
+            Triple("Ordinary", "04:30 PM", "07:30 PM"),
+            Triple("Express", "05:20 PM", "07:50 PM"),
+            Triple("Express", "05:40 PM", "08:10 PM"),
+            Triple("Semi-Deluxe", "06:15 PM", "08:45 PM"),
+            Triple("Express", "06:45 PM", "09:15 PM"),
+            Triple("Express", "09:00 PM", "11:30 PM"),
+            Triple("Sleeper Semi-Deluxe", "09:20 PM", "12:40 AM"),
+            Triple("AC Sleeper", "11:00 PM", "01:00 AM") // source listed typo "11:55 pm"
+        )
+        rsrtcUdrChg.forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "udr_chg_rsrtc_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-27-PA-${1400 + i * 7}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = udrChgNh27Defs,
+                    viaLabel = "Via Mangalwad",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 9 + ((i * 5) % 18),
+                    totalSeats = if (svc.contains("Sleeper")) 32 else 42
+                )
+            )
+        }
+
+        // Private operators on Udaipur → Chittorgarh (via NH-27)
+        add(scheduledBus("udr_shri_0915", "Shrinath Travel Agency", "RJ-27-PA-2219", "AC Seater", "09:15 AM", "11:25 AM", udrChgNh27Defs, "Via Mangalwad", R.drawable.logo_shrinath, availableSeats = 8, totalSeats = 36))
+        add(scheduledBus("udr_jain_1400", "Jain Parshwanath Travels", "RJ-27-PA-4106", "AC Sleeper", "02:00 PM", "04:15 PM", udrChgNh27Defs, "Via Mangalwad", R.drawable.logo_jain_parshwanath, availableSeats = 15, totalSeats = 34))
+        add(scheduledBus("udr_shri_1730", "Shrinath Travel Agency", "RJ-27-PA-3318", "AC Seater", "05:30 PM", "07:40 PM", udrChgNh27Defs, "Via Mangalwad", R.drawable.logo_shrinath, availableSeats = 7, totalSeats = 36))
+        add(scheduledBus("udr_ashok_1845", "Ashok Travels", "RJ-27-PA-5812", "Deluxe Non-AC", "06:45 PM", "09:00 PM", udrChgNh27Defs, "Via Mangalwad", R.drawable.logo_ashok, availableSeats = 12, totalSeats = 40))
+
+        // 2. Real RSRTC Chittorgarh → Udaipur (via NH-27, 44 daily services)
+        val rsrtcChgUdr = listOf(
+            Triple("AC Sleeper (Volvo)", "03:18 AM", "05:00 AM"),
+            Triple("Express", "05:45 AM", "08:15 AM"),
+            Triple("Ordinary", "06:15 AM", "09:15 AM"),
+            Triple("Express", "06:16 AM", "08:45 AM"),
+            Triple("Express", "07:00 AM", "09:30 AM"),
+            Triple("Express", "07:25 AM", "10:00 AM"),
+            Triple("Ordinary", "08:00 AM", "11:00 AM"),
+            Triple("Ordinary", "08:00 AM", "10:30 AM"),
+            Triple("Express", "08:20 AM", "10:50 AM"),
+            Triple("Semi-Deluxe", "08:35 AM", "11:35 AM"),
+            Triple("Semi-Deluxe", "08:50 AM", "11:10 AM"),
+            Triple("Ordinary", "09:00 AM", "12:00 PM"),
+            Triple("Express", "09:10 AM", "11:40 AM"),
+            Triple("Express", "09:30 AM", "12:00 PM"),
+            Triple("Express", "09:50 AM", "12:20 PM"),
+            Triple("Ordinary", "10:00 AM", "01:00 PM"),
+            Triple("Express", "10:35 AM", "01:05 PM"),
+            Triple("Express", "10:55 AM", "01:30 PM"),
+            Triple("Express", "11:15 AM", "01:45 PM"),
+            Triple("Express", "11:20 AM", "02:20 PM"),
+            Triple("Express", "11:45 AM", "02:15 PM"),
+            Triple("Ordinary", "12:00 PM", "03:00 PM"),
+            Triple("Express", "12:05 PM", "02:30 PM"),
+            Triple("Express", "12:25 PM", "02:55 PM"),
+            Triple("Express", "12:50 PM", "03:20 PM"),
+            Triple("Ordinary", "01:00 PM", "04:00 PM"),
+            Triple("Express", "01:15 PM", "03:45 PM"),
+            Triple("Express", "01:40 PM", "04:10 PM"),
+            Triple("Ordinary", "02:00 PM", "05:00 PM"),
+            Triple("Semi-Deluxe", "02:20 PM", "04:50 PM"),
+            Triple("Express", "02:35 PM", "04:30 PM"),
+            Triple("Express", "02:50 PM", "05:30 PM"),
+            Triple("Express", "03:15 PM", "05:45 PM"),
+            Triple("Ordinary", "03:30 PM", "06:30 PM"),
+            Triple("Express", "03:40 PM", "06:10 PM"),
+            Triple("Semi-Deluxe", "04:00 PM", "06:30 PM"),
+            Triple("Semi-Deluxe", "04:25 PM", "07:00 PM"),
+            Triple("Ordinary", "04:30 PM", "07:30 PM"),
+            Triple("Express", "04:45 PM", "07:15 PM"),
+            Triple("Express", "05:20 PM", "07:50 PM"),
+            Triple("Super Luxury", "05:40 PM", "07:30 PM"),
+            Triple("Express", "06:00 PM", "08:30 PM"),
+            Triple("Semi-Deluxe", "06:30 PM", "08:45 PM"),
+            Triple("Sleeper Semi-Deluxe", "07:30 PM", "10:00 PM")
+        )
+        rsrtcChgUdr.forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "chg_udr_rsrtc_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-09-PA-${3000 + i * 6}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = chgUdrNh27Defs,
+                    viaLabel = "Via Mangalwad",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 8 + ((i * 7) % 20),
+                    totalSeats = if (svc.contains("Sleeper")) 32 else 42
+                )
+            )
+        }
+        add(scheduledBus("chg_shri_1730", "Shrinath Travel Agency", "RJ-09-PA-5120", "AC Seater", "05:30 PM", "07:45 PM", chgUdrNh27Defs, "Via Mangalwad", R.drawable.logo_shrinath, availableSeats = 11, totalSeats = 36))
+
+        // 3. Route 2 — SH-9 via Fatehnagar & Kapasan (Udaipur ↔ Mavli ↔ Fatehnagar ↔ Bhupalsagar ↔ Kapasan ↔ Chittorgarh, 118 km)
+        // Note: Fatehnagar → Udaipur 07:15 AM Ordinary is directly from published RSRTC table;
+        // full SH-9 through-corridor runs reflect typical SH-9 duration (~2h 45m–3h 00m).
+        add(scheduledBus("ftn_udr_0715", "RSRTC Ordinary", "RJ-27-PA-4412", "Ordinary", "07:15 AM", "08:45 AM", ftnUdrSh9Defs, "Via Fatehnagar", R.drawable.logo_rsrtc, availableSeats = 20, totalSeats = 42))
+        listOf(
+            Triple("Ordinary", "06:15 AM", "09:15 AM"),
+            Triple("Express", "08:30 AM", "11:15 AM"),
+            Triple("Ordinary", "10:45 AM", "01:45 PM"),
+            Triple("Express", "01:15 PM", "04:00 PM"),
+            Triple("Ordinary", "04:05 PM", "07:05 PM"),
+            Triple("Express", "05:50 PM", "08:35 PM"),
+            Triple("Ordinary", "07:40 PM", "10:40 PM")
+        ).forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "udr_chg_sh9_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-27-PA-${6100 + i * 11}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = udrChgSh9Defs,
+                    viaLabel = "Via Fatehnagar",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 12 + ((i * 5) % 16)
+                )
+            )
+        }
+        listOf(
+            Triple("Ordinary", "06:45 AM", "09:45 AM"),
+            Triple("Express", "09:40 AM", "12:25 PM"),
+            Triple("Ordinary", "12:30 PM", "03:30 PM"),
+            Triple("Express", "03:55 PM", "06:40 PM"),
+            Triple("Ordinary", "06:15 PM", "09:15 PM")
+        ).forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "chg_udr_sh9_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-09-PA-${6400 + i * 9}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = chgUdrSh9Defs,
+                    viaLabel = "Via Fatehnagar",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 14 + ((i * 3) % 14)
+                )
+            )
+        }
+
+        // 4. NH-58: Udaipur ↔ Nathdwara (48 km, Sukher → Eklingji → Delwara → Nathdwara)
+        // Published RSRTC Udaipur → Rajsamand (via Nathdwara) + verified 05:45 AM & 08:00 PM Express
+        listOf(
+            Triple("Express", "05:00 AM", "06:00 AM"),
+            Triple("Express", "05:45 AM", "06:45 AM"),
+            Triple("Express", "07:00 AM", "08:10 AM"),
+            Triple("Express", "07:25 AM", "08:30 AM"),
+            Triple("Semi-Deluxe", "08:00 AM", "09:05 AM"),
+            Triple("Express", "08:30 AM", "09:40 AM"),
+            Triple("Express", "08:40 AM", "09:50 AM"),
+            Triple("Express", "12:20 PM", "01:30 PM"),
+            Triple("Express", "08:00 PM", "09:05 PM")
+        ).forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "udr_ntd_rsrtc_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-27-PA-${7100 + i * 8}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = udrNtdNh58Defs,
+                    viaLabel = "Via Eklingji",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 10 + ((i * 4) % 18)
+                )
+            )
+        }
+        // Published RSRTC Nathdwara → Udaipur (27 daily services)
+        val rsrtcNtdUdr = listOf(
+            Triple("Express", "09:05 AM", "10:10 AM"),
+            Triple("Express", "09:15 AM", "10:30 AM"),
+            Triple("Express", "09:25 AM", "10:30 AM"),
+            Triple("Express", "09:50 AM", "11:30 AM"),
+            Triple("Super Luxury", "10:40 AM", "11:30 AM"),
+            Triple("Express", "11:00 AM", "12:30 PM"),
+            Triple("Express", "11:00 AM", "12:15 PM"),
+            Triple("Express", "11:45 AM", "01:00 PM"),
+            Triple("Express", "01:00 PM", "03:00 PM"),
+            Triple("Express", "01:30 PM", "02:45 PM"),
+            Triple("Express", "02:45 PM", "04:00 PM"),
+            Triple("Express", "03:00 PM", "04:15 PM"),
+            Triple("Semi-Deluxe", "04:00 PM", "05:00 PM"), // source listed typo "04:30 pm"
+            Triple("Super Luxury", "04:40 PM", "05:30 PM"),
+            Triple("Express", "04:40 PM", "06:30 PM"),
+            Triple("Express", "04:45 PM", "06:00 PM"),
+            Triple("Express", "05:50 PM", "07:00 PM"),
+            Triple("Express", "06:00 PM", "07:30 PM"),
+            Triple("Express", "06:05 PM", "07:00 PM"),
+            Triple("Express", "06:40 PM", "08:10 PM"),
+            Triple("Express", "07:00 PM", "08:30 PM"),
+            Triple("Semi-Deluxe", "07:00 PM", "08:00 PM"),
+            Triple("Express", "07:00 PM", "08:30 PM"),
+            Triple("Express", "07:05 PM", "08:20 PM"),
+            Triple("Express", "07:35 PM", "08:45 PM"),
+            Triple("Express", "08:05 PM", "09:15 PM"),
+            Triple("Super Luxury", "08:10 PM", "09:00 PM")
+        )
+        rsrtcNtdUdr.forEachIndexed { i, (svc, dep, arr) ->
+            add(
+                scheduledBus(
+                    id = "ntd_udr_rsrtc_${i + 1}",
+                    operator = "RSRTC $svc",
+                    busNumber = "RJ-30-PA-${8100 + i * 5}",
+                    busType = svc,
+                    depTime = dep,
+                    arrTime = arr,
+                    defs = ntdUdrNh58Defs,
+                    viaLabel = "Via Eklingji",
+                    logoRes = R.drawable.logo_rsrtc,
+                    availableSeats = 9 + ((i * 5) % 19)
+                )
+            )
+        }
+
+        // 5. NH-79: Nimbahera ↔ Chittorgarh ↔ Udaipur (published 06:45 AM Nimbahera → Udaipur Express)
+        add(scheduledBus("nmb_udr_0645", "RSRTC Express", "RJ-09-PA-9104", "Express", "06:45 AM", "09:30 AM", nmbUdrNh79Defs, "Via Chittorgarh", R.drawable.logo_rsrtc, availableSeats = 16))
+        add(scheduledBus("udr_nmb_0415", "RSRTC Express", "RJ-27-PA-9208", "Express", "04:15 PM", "07:10 PM", udrNmbNh79Defs, "Via Chittorgarh", R.drawable.logo_rsrtc, availableSeats = 18))
+
+        // Keep existing demo city buses for Live Tracking / Bookings / Lost & Found references
+        add(DemoBus(
             id = "bus_101",
             operator = "MetroLink Express (Demo)",
             busNumber = "BB-101",
@@ -137,8 +620,8 @@ object MockRepository {
                 BusStop("s4", "Civil Hospital", "09:02 AM", "09:03 AM", 0.68f, 0.35f, 9.5f),
                 BusStop("s5", "Railway Station", "09:12 AM", "09:12 AM", 0.84f, 0.22f, 12.4f)
             )
-        ),
-        DemoBus(
+        ))
+        add(DemoBus(
             id = "bus_204",
             operator = "CitySwift Transit (Demo)",
             busNumber = "BB-204",
@@ -171,8 +654,8 @@ object MockRepository {
                 BusStop("u3", "Tech Park Gate 2", "09:08 AM", "09:14 AM", 0.62f, 0.42f, 5.9f),
                 BusStop("u4", "University", "09:20 AM", "09:26 AM", 0.85f, 0.28f, 8.7f)
             )
-        ),
-        DemoBus(
+        ))
+        add(DemoBus(
             id = "bus_308",
             operator = "SkyLine Shuttle (Demo)",
             busNumber = "BB-308",
@@ -205,8 +688,8 @@ object MockRepository {
                 BusStop("a3", "Ring Road Flyover", "09:30 AM", "09:30 AM", 0.64f, 0.36f, 13.0f),
                 BusStop("a4", "Airport", "09:48 AM", "09:48 AM", 0.86f, 0.19f, 21.2f)
             )
-        ),
-        DemoBus(
+        ))
+        add(DemoBus(
             id = "bus_412",
             operator = "CivicLine Local (Demo)",
             busNumber = "BB-412",
@@ -239,8 +722,8 @@ object MockRepository {
                 BusStop("c3", "City Centre", "09:44 AM", "09:44 AM", 0.40f, 0.61f, 7.9f),
                 BusStop("c4", "Central Bus Stand", "09:58 AM", "09:58 AM", 0.18f, 0.78f, 11.6f)
             )
-        )
-    )
+        ))
+    }
 
     private val _buses = MutableStateFlow(initialBuses)
     val buses: StateFlow<List<DemoBus>> = _buses.asStateFlow()
@@ -651,7 +1134,7 @@ object MockRepository {
             id = "g_2",
             name = "Devendra Singh",
             initials = "DS",
-            city = "Jaipur",
+            city = "Chittorgarh",
             languages = listOf("English", "Hindi"),
             expertise = "Food Trails & Old Markets",
             rating = 4.8f,

@@ -2,7 +2,11 @@ package com.blinkbus.app.ui.secondary
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.blinkbus.app.R
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
@@ -10,19 +14,25 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Surface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,9 +42,29 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.graphics.lerp
@@ -60,11 +90,14 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Security
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ConfirmationNumber
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -120,7 +153,13 @@ fun NotificationsScreen(
     val items by MockRepository.notifications.collectAsState()
     val grouped = items.groupBy { it.group }
 
-    Column(modifier = Modifier.fillMaxSize().background(CloudGrey)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CloudGrey)
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+    ) {
         BlinkTopBar(
             title = "Notifications",
             subtitle = "${items.count { it.isUnread }} unread updates",
@@ -133,7 +172,7 @@ fun NotificationsScreen(
                 }
             }
         )
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             grouped.forEach { (group, list) ->
                 BlinkSectionHeader(group.label)
                 list.forEach { n ->
@@ -174,107 +213,250 @@ fun MyBookingsScreen(
 ) {
     val all by MockRepository.bookings.collectAsState()
     val tabs = remember { listOf("All", "Upcoming", "Completed", "Cancelled") }
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { tabs.size })
-    val scope = rememberCoroutineScope()
+    var selectedTab by remember { mutableIntStateOf(0) }
     val bookingsScroll = rememberScrollState()
+    val pageBg = Color(0xFFF3F6FA)
+
+    // BoxWithConstraints + heightIn(min = maxHeight + 1.dp) guarantees Android's native
+    // stretch overscroll ("scroll past the ends") works smoothly on ALL tabs (even short ones)
+    // and stretches the skyline + content together as a single cohesive surface.
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(pageBg)
+    ) {
+        val minScrollHeight = maxHeight + 1.dp
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(bookingsScroll)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = minScrollHeight)
+            ) {
+                // Tall ambient city skyline image with parallax scrolling & seamless top/bottom gradient fade
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(470.dp)
+                        .graphicsLayer {
+                            translationY = bookingsScroll.value * 0.36f
+                        }
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.bg_bookings_skyline),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    // Soft top & bottom gradient blending seamlessly into the page background (no hard edges)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to pageBg,
+                                    0.14f to pageBg.copy(alpha = 0.80f),
+                                    0.28f to Color.Transparent,
+                                    0.68f to Color.Transparent,
+                                    0.88f to pageBg.copy(alpha = 0.82f),
+                                    1.0f to pageBg
+                                )
+                            )
+                    )
+                }
+
+                // Scrollable foreground content
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .navigationBarsPadding()
+                        .padding(top = 8.dp, bottom = 112.dp),
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+            // Left-aligned bold "Bookings" heading + soft blue-grey DEMO MODE pill
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, start = 20.dp, end = 20.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onBack != null) {
+                    Surface(
+                        onClick = onBack,
+                        shape = CircleShape,
+                        color = PureWhite,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Outlined.ChevronRight, "Back", tint = MidnightNavy, modifier = Modifier.size(20.dp))
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
+                Text(
+                    text = "Bookings",
+                    color = MidnightNavy,
+                    fontSize = 31.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.6).sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFFE7EFF8)
+                ) {
+                    Text(
+                        text = "DEMO MODE",
+                        color = Color(0xFF28486D),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.5.sp,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+
+    val allUpcoming = remember(all) { all.filter { it.status == BookingStatus.UPCOMING } }
+    val allLog = remember(all) { all.filter { it.status != BookingStatus.UPCOMING } }
+    val showUpcoming = (selectedTab == 0 || selectedTab == 1) && allUpcoming.isNotEmpty()
+    val visibleLog = remember(allLog, selectedTab) {
+        when (selectedTab) {
+            0 -> allLog
+            2 -> allLog.filter { it.status == BookingStatus.COMPLETED }
+            3 -> allLog.filter { it.status == BookingStatus.CANCELLED }
+            else -> emptyList()
+        }
+    }
+    val showLog = visibleLog.isNotEmpty()
+    val showEmpty = !showUpcoming && !showLog
 
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(CloudGrey)
-            .verticalScroll(bookingsScroll)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(top = 8.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+            .fillMaxWidth()
+            .pointerInput(tabs.size) {
+                var accumDrag = 0f
+                detectHorizontalDragGestures(
+                    onDragStart = { accumDrag = 0f },
+                    onHorizontalDrag = { _, dragAmount -> accumDrag += dragAmount },
+                    onDragEnd = {
+                        if (accumDrag < -60f && selectedTab < tabs.lastIndex) {
+                            selectedTab += 1
+                        } else if (accumDrag > 60f && selectedTab > 0) {
+                            selectedTab -= 1
+                        }
+                    }
+                )
+            },
+        verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Centered header on the SAME scrollable canvas (no subtext)
-        Box(
+        // Floating frosted-glass pill segmented tab bar with responsive liquid-stretch navy capsule
+        StudySphereSlidingCapsuleTabs(
+            tabs = tabs,
+            selectedIndex = selectedTab,
+            onSelectTab = { index -> selectedTab = index },
+            modifier = Modifier.padding(horizontal = 18.dp)
+        )
+
+        // Single persistent layout: no fade or arrival/departure animations — elements simply
+        // move smoothly up and down as tabs switch via animateContentSize.
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 18.dp)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
         ) {
-            if (onBack != null) {
-                Surface(
-                    onClick = onBack,
-                    shape = RoundedCornerShape(13.dp),
-                    color = PureWhite,
-                    modifier = Modifier.size(40.dp).align(Alignment.CenterStart)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Outlined.ChevronRight, "Back", tint = MidnightNavy, modifier = Modifier.size(20.dp))
-                    }
-                }
+            if (showEmpty) {
+                BlinkEmptyState(
+                    title = "No bookings here yet",
+                    subtitle = "Your simulated tickets, Blink Rides, and tours will appear in this tab.",
+                    icon = Icons.Rounded.ConfirmationNumber
+                )
             }
-            Text(
-                text = "Bookings",
-                style = MaterialTheme.typography.titleLarge,
-                color = MidnightNavy,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center)
-            )
-            Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-                DemoModePill()
-            }
-        }
-            // Exact StudySphere_2 liquid-stretch sliding capsule tab bar (tap OR drag!)
-            StudySphereSlidingCapsuleTabs(
-                tabs = tabs,
-                pagerState = pagerState,
-                onSelectTab = { index ->
-                    scope.launch { pagerState.animateScrollToPage(index) }
-                },
-                modifier = Modifier.padding(horizontal = 16.dp)
-            )
 
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.fillMaxWidth()
-            ) { page ->
-                val filtered = remember(all, page) {
-                    when (page) {
-                        1 -> all.filter { it.status == BookingStatus.UPCOMING }
-                        2 -> all.filter { it.status == BookingStatus.COMPLETED }
-                        3 -> all.filter { it.status == BookingStatus.CANCELLED }
-                        else -> all
+            if (showUpcoming) {
+                Column(
+                    modifier = Modifier.padding(top = 18.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    allUpcoming.forEach { booking ->
+                        HeroUpcomingBookingCard(
+                            booking = booking,
+                            onTrack = { booking.busId?.let(onTrackBus) }
+                        )
                     }
                 }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (filtered.isEmpty()) {
-                        BlinkEmptyState(
-                            title = "No bookings here yet",
-                            subtitle = "Your simulated tickets, Blink Rides, and tours will appear in this tab.",
-                            icon = Icons.Rounded.ConfirmationNumber
-                        )
-                    } else {
-                        filtered.forEach { b ->
-                            val tone = when (b.status) {
-                                BookingStatus.UPCOMING -> BadgeTone.TEAL
-                                BookingStatus.COMPLETED -> BadgeTone.GREEN
-                                BookingStatus.CANCELLED -> BadgeTone.RED
+            }
+
+            if (showLog) {
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    // Decorative subtle dashed route trail behind Travel log with gentle parallax
+                    Canvas(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(170.dp)
+                            .graphicsLayer {
+                                translationY = -(bookingsScroll.value * 0.14f)
                             }
-                            BlinkCard {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    BlinkBadge(b.kind.label, tone = BadgeTone.NAVY)
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(b.id, style = MaterialTheme.typography.labelSmall, color = TextMuted)
-                                    Spacer(Modifier.weight(1f))
-                                    BlinkBadge(b.status.label, tone = tone)
-                                }
-                                Spacer(Modifier.height(8.dp))
-                                Text(b.title, style = MaterialTheme.typography.titleSmall, color = MidnightNavy)
-                                Text("${b.subtitle} • ${b.date} • ${b.time}", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                                Spacer(Modifier.height(10.dp))
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("₹${b.fare}", style = MaterialTheme.typography.titleMedium, color = MidnightNavy, modifier = Modifier.weight(1f))
-                                    if (b.status == BookingStatus.UPCOMING && b.busId != null) {
-                                        BlinkPrimaryButton("Track Journey", onClick = { onTrackBus(b.busId) })
-                                    } else {
-                                        BlinkSecondaryButton("View Details", onClick = {})
+                    ) {
+                        val trail = Path().apply {
+                            moveTo(-20f, 12.dp.toPx())
+                            cubicTo(
+                                size.width * 0.25f, 36.dp.toPx(),
+                                size.width * 0.12f, 92.dp.toPx(),
+                                size.width * 0.45f, 130.dp.toPx()
+                            )
+                        }
+                        drawPath(
+                            path = trail,
+                            color = Color(0xFFC2D2E5),
+                            style = Stroke(
+                                width = 2.5.dp.toPx(),
+                                cap = StrokeCap.Round,
+                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 12f), 0f)
+                            )
+                        )
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            text = "Travel log",
+                            color = Color(0xFF5A6577),
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(start = 2.dp)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(26.dp),
+                            color = PureWhite,
+                            shadowElevation = 1.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateContentSize(
+                                    animationSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
+                                )
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                visibleLog.forEachIndexed { idx, item ->
+                                    TravelLogRow(booking = item)
+                                    if (idx < visibleLog.lastIndex) {
+                                        HorizontalDivider(
+                                            color = Color(0xFFEEF2F6),
+                                            thickness = 1.dp,
+                                            modifier = Modifier.padding(horizontal = 20.dp)
+                                        )
                                     }
                                 }
                             }
@@ -282,6 +464,278 @@ fun MyBookingsScreen(
                     }
                 }
             }
+        }
+    }
+        }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroUpcomingBookingCard(
+    booking: com.blinkbus.app.data.mock.DemoBooking,
+    onTrack: () -> Unit
+) {
+    val parts = remember(booking.title) { booking.title.split("→").map { it.trim() } }
+    val origin = parts.getOrElse(0) { booking.title }
+    val destination = parts.getOrElse(1) { "" }
+    val timeParts = remember(booking.time) { booking.time.split("–", "-").map { it.trim() } }
+    val startTime = timeParts.getOrElse(0) { booking.time }.replace(" AM", "").replace(" PM", "")
+    val endTime = timeParts.getOrElse(1) { "" }.replace(" AM", "").replace(" PM", "")
+    val subtitleLine = remember(booking.subtitle) { booking.subtitle.replace("•", "·") }
+
+    Surface(
+        shape = RoundedCornerShape(28.dp),
+        color = MidnightNavy,
+        shadowElevation = 6.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 22.dp)
+        ) {
+            // Top Row: Date + Booking ID
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Fri, ${booking.date}",
+                    color = PureWhite.copy(alpha = 0.88f),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = booking.id,
+                    color = PureWhite.copy(alpha = 0.88f),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            // Big Time Row: 08:30 — [bus icon] — 09:12
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = startTime,
+                    color = PureWhite,
+                    fontSize = 36.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1.0).sp
+                )
+                Spacer(Modifier.width(12.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.5.dp)
+                        .background(PureWhite.copy(alpha = 0.35f))
+                )
+                Spacer(Modifier.width(10.dp))
+                Icon(
+                    imageVector = Icons.Rounded.DirectionsBus,
+                    contentDescription = null,
+                    tint = VibrantTeal,
+                    modifier = Modifier.size(19.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(1.5.dp)
+                        .background(PureWhite.copy(alpha = 0.35f))
+                )
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = if (endTime.isNotBlank()) endTime else "—",
+                    color = PureWhite,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.5).sp
+                )
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Origin & Destination Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = origin,
+                    color = PureWhite,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = destination,
+                    color = PureWhite,
+                    fontSize = 15.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 20.sp,
+                    modifier = Modifier.weight(0.75f),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End
+                )
+            }
+
+            Spacer(Modifier.height(10.dp))
+
+            Text(
+                text = subtitleLine,
+                color = PureWhite.copy(alpha = 0.78f),
+                fontSize = 13.sp
+            )
+
+            Spacer(Modifier.height(18.dp))
+
+            // Dashed ticket divider line
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+            ) {
+                drawLine(
+                    color = Color.White.copy(alpha = 0.30f),
+                    start = Offset(0f, size.height / 2f),
+                    end = Offset(size.width, size.height / 2f),
+                    strokeWidth = 1.5.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
+            // Bottom Row: Fare + Mint "Track journey" pill CTA
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "₹${booking.fare}",
+                    color = PureWhite,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Surface(
+                    onClick = onTrack,
+                    shape = RoundedCornerShape(999.dp),
+                    color = VibrantTeal
+                ) {
+                    Text(
+                        text = "Track journey",
+                        color = MidnightNavy,
+                        fontSize = 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 13.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TravelLogRow(
+    booking: com.blinkbus.app.data.mock.DemoBooking
+) {
+    val dateTokens = remember(booking.date) { booking.date.split(" ") }
+    val dayText = dateTokens.getOrElse(0) { "—" }
+    val monthText = dateTokens.getOrElse(1) { "DEC" }.uppercase().take(3)
+    val isCompleted = booking.status == BookingStatus.COMPLETED
+    val statusColor = if (isCompleted) Color(0xFF0F9F7B) else StatusRed
+    val subtitleLine = remember(booking.subtitle) { booking.subtitle.replace("•", "·") }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Calendar Date Badge
+        Surface(
+            shape = RoundedCornerShape(10.dp),
+            color = PureWhite,
+            border = BorderStroke(1.dp, Color(0xFFE0E6EE)),
+            modifier = Modifier.size(width = 46.dp, height = 48.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(17.dp)
+                        .background(Color(0xFFD93F3C))
+                ) {
+                    Text(
+                        text = monthText,
+                        color = PureWhite,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp
+                    )
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Text(
+                        text = dayText,
+                        color = MidnightNavy,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.width(14.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = booking.title,
+                color = MidnightNavy,
+                fontSize = 15.5.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitleLine,
+                color = Color(0xFF64748B),
+                fontSize = 13.sp,
+                maxLines = 1
+            )
+        }
+
+        Spacer(Modifier.width(12.dp))
+
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = "₹${booking.fare}",
+                color = MidnightNavy,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = booking.status.label,
+                color = statusColor,
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
     }
 }
 
@@ -294,7 +748,7 @@ fun MyBookingsScreen(
 @Composable
 private fun StudySphereSlidingCapsuleTabs(
     tabs: List<String>,
-    pagerState: androidx.compose.foundation.pager.PagerState,
+    selectedIndex: Int,
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -306,30 +760,43 @@ private fun StudySphereSlidingCapsuleTabs(
 
     var containerWidthPx by remember { mutableFloatStateOf(0f) }
     var isDragging by remember { mutableStateOf(false) }
-    var dragPosFraction by remember { mutableFloatStateOf(0f) }
+    var dragPosFraction by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
 
-    // Programmatic liquid-stretch animator (exact StudySphere_2 timing)
+    // Programmatic liquid-stretch animator driven cleanly by selectedIndex
     val animProgress = remember { Animatable(1f) }
-    var animFromIdx by remember { mutableIntStateOf(0) }
-    var animToIdx by remember { mutableIntStateOf(0) }
+    var animFromIdx by remember { mutableIntStateOf(selectedIndex) }
+    var animToIdx by remember { mutableIntStateOf(selectedIndex) }
     var isStretchAnimating by remember { mutableStateOf(false) }
 
     fun triggerCapsuleStretch(target: Int) {
-        val current = (pagerState.currentPage + pagerState.currentPageOffsetFraction).roundToInt().coerceIn(0, count - 1)
-        animFromIdx = current
-        animToIdx = target
+        if (target == animToIdx && !isDragging) return
+        val current = if (isDragging) dragPosFraction.roundToInt() else animToIdx
+        animFromIdx = current.coerceIn(0, count - 1)
+        animToIdx = target.coerceIn(0, count - 1)
         isStretchAnimating = true
         scope.launch {
             animProgress.snapTo(0f)
-            animProgress.animateTo(1f, tween(320, easing = FastOutSlowInEasing))
+            animProgress.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
             isStretchAnimating = false
         }
         onSelectTab(target)
     }
 
+    // Keep capsule synced when selectedIndex changes externally (e.g. horizontal swipe on content)
+    androidx.compose.runtime.LaunchedEffect(selectedIndex) {
+        if (!isDragging && selectedIndex != animToIdx) {
+            animFromIdx = animToIdx.coerceIn(0, count - 1)
+            animToIdx = selectedIndex.coerceIn(0, count - 1)
+            isStretchAnimating = true
+            animProgress.snapTo(0f)
+            animProgress.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+            isStretchAnimating = false
+        }
+    }
+
     val livePos = when {
         isDragging -> dragPosFraction
-        else -> (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, (count - 1).toFloat())
+        else -> animToIdx.toFloat().coerceIn(0f, (count - 1).toFloat())
     }
 
     val tabWidthPx = if (containerWidthPx > 0f) containerWidthPx / count else 0f
@@ -351,15 +818,36 @@ private fun StudySphereSlidingCapsuleTabs(
         (livePos * tabWidthPx) to tabWidthPx
     }
 
+    // Frosted glass pill container letting the ambient skyline softly shine through
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = LightBlueGrey,
-        modifier = modifier.fillMaxWidth()
+        shape = RoundedCornerShape(999.dp),
+        color = PureWhite.copy(alpha = 0.56f),
+        border = BorderStroke(
+            width = 1.2.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    PureWhite.copy(alpha = 0.94f),
+                    Color(0xFFDCE6F2).copy(alpha = 0.55f)
+                )
+            )
+        ),
+        shadowElevation = 0.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(999.dp))
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        PureWhite.copy(alpha = 0.72f),
+                        Color(0xFFEAF1F8).copy(alpha = 0.42f)
+                    )
+                )
+            )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp)
+                .padding(5.dp)
                 .height(42.dp)
                 .onSizeChanged { containerWidthPx = it.width.toFloat() }
                 .pointerInput(count, tabWidthPx) {
@@ -392,7 +880,7 @@ private fun StudySphereSlidingCapsuleTabs(
                     )
                 }
         ) {
-            // Sliding Vibrant Teal liquid-stretch capsule behind active tab
+            // Sliding deep slate-navy pill capsule behind active tab
             if (tabWidthPx > 0f) {
                 val offsetDp = with(density) { capLeftPx.toDp() }
                 val widthDp = with(density) { capWidthPx.toDp() }
@@ -401,8 +889,8 @@ private fun StudySphereSlidingCapsuleTabs(
                         .padding(start = offsetDp)
                         .width(widthDp)
                         .height(42.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(VibrantTeal)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xFF33547C))
                 )
             }
 
@@ -432,6 +920,13 @@ private fun StudySphereSlidingCapsuleTabs(
 @Composable
 fun ProfileScreen(
     onOpenNotifications: () -> Unit,
+    onOpenSavedPlaces: () -> Unit,
+    onOpenPersonalInfo: () -> Unit,
+    onOpenLanguage: () -> Unit,
+    onOpenContactPref: () -> Unit,
+    onOpenPrivacySecurity: () -> Unit,
+    onOpenHelpSupport: () -> Unit,
+    onOpenTerms: () -> Unit,
     onOpenDemoManager: () -> Unit,
     onOpenLegacyRoles: () -> Unit,
     onLogout: () -> Unit
@@ -446,11 +941,38 @@ fun ProfileScreen(
     }
     val profileScroll = rememberScrollState()
     val pageBg = Color(0xFFF3F6FA)
+    var showLanguageMenu by remember { mutableStateOf(false) }
+    val languageOptions = remember {
+        listOf(
+            Triple("English", "English", "India · Default"),
+            Triple("Hindi", "हिन्दी", "Hindi"),
+            Triple("Gujarati", "ગુજરાતી", "Gujarati"),
+            Triple("Marathi", "मराठी", "Marathi"),
+            Triple("Tamil", "தமிழ்", "Tamil"),
+            Triple("Telugu", "తెలుగు", "Telugu")
+        )
+    }
 
-    Column(
+    val profileGraphicsLayer = rememberGraphicsLayer()
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var menuOrigin by remember { mutableStateOf(Offset.Zero) }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(pageBg)
+            .onGloballyPositioned { coords -> rootOrigin = coords.positionInRoot() }
+    ) {
+    // Recorded SHARP Profile content (never blurred on screen outside the popup menu!)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithContent {
+                profileGraphicsLayer.record {
+                    this@drawWithContent.drawContent()
+                }
+                drawLayer(profileGraphicsLayer)
+            }
             .verticalScroll(profileScroll)
             .statusBarsPadding()
             .navigationBarsPadding()
@@ -515,7 +1037,7 @@ fun ProfileScreen(
             }
 
             Surface(
-                onClick = {},
+                onClick = onOpenSavedPlaces,
                 shape = RoundedCornerShape(22.dp),
                 color = Color(0xFFDEF1EB),
                 modifier = Modifier.weight(1f)
@@ -553,7 +1075,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFEAF1FE),
                 iconTint = Color(0xFF2563EB),
                 title = "Personal information",
-                subtitle = "Name, email and phone"
+                subtitle = "Name, email and phone",
+                onClick = onOpenPersonalInfo
             )
             HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
             ProfileSettingsRow(
@@ -561,7 +1084,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFFCEBD8),
                 iconTint = Color(0xFFB45309),
                 title = "Language",
-                subtitle = profile.language
+                subtitle = profile.language,
+                onClick = { showLanguageMenu = true }
             )
             HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
             ProfileSettingsRow(
@@ -569,7 +1093,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFEEF2F6),
                 iconTint = Color(0xFF1E293B),
                 title = "Contact preference",
-                subtitle = profile.communicationPref
+                subtitle = profile.communicationPref,
+                onClick = onOpenContactPref
             )
             HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
             ProfileSettingsRow(
@@ -577,7 +1102,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFE1F3EC),
                 iconTint = Color(0xFF0F766E),
                 title = "Privacy and security",
-                subtitle = "Location hidden in Blink Connect"
+                subtitle = "Location hidden in Blink Connect",
+                onClick = onOpenPrivacySecurity
             )
         }
 
@@ -588,7 +1114,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFEEF2F6),
                 iconTint = Color(0xFF1E293B),
                 title = "Help and support",
-                subtitle = "FAQs and complaints"
+                subtitle = "FAQs and complaints",
+                onClick = onOpenHelpSupport
             )
             HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
             ProfileSettingsRow(
@@ -596,7 +1123,8 @@ fun ProfileScreen(
                 badgeBg = Color(0xFFEEF2F6),
                 iconTint = Color(0xFF1E293B),
                 title = "Terms and conditions",
-                subtitle = "How BlinkBus works"
+                subtitle = "How BlinkBus works",
+                onClick = onOpenTerms
             )
             HorizontalDivider(color = Color(0xFFEEF2F6), thickness = 1.dp)
             ProfileSettingsRow(
@@ -637,6 +1165,160 @@ fun ProfileScreen(
                 )
             }
         }
+    }
+
+    // Transparent scrim to dismiss on outside tap (keeps screen outside 100% sharp)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = showLanguageMenu,
+        enter = fadeIn(tween(150)),
+        exit = fadeOut(tween(140)),
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MidnightNavy.copy(alpha = 0.04f))
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null
+                ) { showLanguageMenu = false }
+        )
+    }
+
+    // Narrow floating popup with TRUE localized frosted-glass blur strictly INSIDE the popup card.
+    // Generous transparent padding INSIDE AnimatedVisibility ensures the shadow is NEVER clipped
+    // even for a single frame during the entrance/exit scale & fade animations.
+    androidx.compose.animation.AnimatedVisibility(
+        visible = showLanguageMenu,
+        enter = fadeIn(tween(180)) + scaleIn(
+            initialScale = 0.92f,
+            transformOrigin = TransformOrigin(0.85f, 0.45f),
+            animationSpec = spring(dampingRatio = 0.80f, stiffness = Spring.StiffnessMedium)
+        ),
+        exit = fadeOut(tween(140)) + scaleOut(
+            targetScale = 0.94f,
+            transformOrigin = TransformOrigin(0.85f, 0.45f),
+            animationSpec = tween(140)
+        ),
+        modifier = Modifier.align(Alignment.CenterEnd)
+    ) {
+        val menuShape = RoundedCornerShape(26.dp)
+        // Outer transparent padding gives the shadow full room inside AnimatedVisibility's layer
+        Box(
+            modifier = Modifier
+                .padding(start = 34.dp, top = 34.dp, end = 26.dp, bottom = 54.dp)
+                .shadow(
+                    elevation = 20.dp,
+                    shape = menuShape,
+                    clip = false,
+                    ambientColor = MidnightNavy.copy(alpha = 0.22f),
+                    spotColor = MidnightNavy.copy(alpha = 0.26f)
+                )
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(196.dp)
+                    .onGloballyPositioned { coords -> menuOrigin = coords.positionInRoot() }
+                    .clip(menuShape)
+                    .border(
+                        width = 1.2.dp,
+                        brush = Brush.verticalGradient(
+                            listOf(
+                                PureWhite.copy(alpha = 0.95f),
+                                Color(0xFFC8D5E5).copy(alpha = 0.55f)
+                            )
+                        ),
+                        shape = menuShape
+                    )
+            ) {
+                // Strong hardware GPU frosted-glass blur of the exact pixels behind this popup
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .blur(
+                            radius = 52.dp,
+                            edgeTreatment = androidx.compose.ui.draw.BlurredEdgeTreatment.Rectangle
+                        )
+                        .drawWithContent {
+                            val dx = rootOrigin.x - menuOrigin.x
+                            val dy = rootOrigin.y - menuOrigin.y
+                            translate(left = dx, top = dy) {
+                                drawLayer(profileGraphicsLayer)
+                            }
+                        }
+                )
+
+                // Solid whiter frost tint over the strong blur
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    PureWhite.copy(alpha = 0.88f),
+                                    PureWhite.copy(alpha = 0.84f)
+                                )
+                            )
+                        )
+                )
+
+                // Crisp language options (no "Language" header row, no nested Surface artifacts)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    languageOptions.forEach { (name, nativeLabel, region) ->
+                        val selected = profile.language.equals(name, ignoreCase = true)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (selected) Color(0xFFDCE3EB) else Color.Transparent)
+                                .clickable {
+                                    MockRepository.updateProfile { it.copy(language = name) }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = nativeLabel,
+                                    color = MidnightNavy,
+                                    fontSize = 14.5.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                    maxLines = 1
+                                )
+                                Text(
+                                    text = region,
+                                    color = Color(0xFF52667A),
+                                    fontSize = 11.sp,
+                                    maxLines = 1
+                                )
+                            }
+                            if (selected) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(20.dp)
+                                        .clip(CircleShape)
+                                        .background(VibrantTeal)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "Selected",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
     }
 }
 
@@ -874,9 +1556,15 @@ fun DemoDataManagerScreen(onBack: () -> Unit) {
     var newBusNo by remember { mutableStateOf("BB-555") }
     var newBusOp by remember { mutableStateOf("SkyExpress") }
 
-    Column(modifier = Modifier.fillMaxSize().background(CloudGrey)) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CloudGrey)
+            .verticalScroll(rememberScrollState())
+            .navigationBarsPadding()
+    ) {
         BlinkTopBar(title = "Demo Data Manager", subtitle = "Developer simulation controls", onBack = onBack, trailing = { DemoModePill("DEV ONLY") })
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             BlinkCard {
                 Text("Quick Simulation Actions", style = MaterialTheme.typography.titleSmall, color = MidnightNavy)
                 Spacer(Modifier.height(10.dp))

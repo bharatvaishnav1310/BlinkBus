@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="156dp"
+    android:viewportWidth="200"
+    android:viewportHeight="156">
+
+    <!-- Soft ambient sky glow behind shield -->
+    <path
+        android:fillColor="#DCEBF2"
+        android:fillAlpha="0.65"
+        android:pathData="M110,76 m-56,0 a56,56 0 1,0 112,0 a56,56 0 1,0 -112,0" />
+
+    <!-- Subtle flat ground shadow -->
+    <path
+        android:fillColor="#C9DFE8"
+        android:fillAlpha="0.55"
+        android:pathData="M24,138 C24,134 58,131 106,131 C154,131 186,134 186,138 C186,142 154,145 106,145 C58,145 24,142 24,138 Z" />
+
+    <!-- Soft distant clouds -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.82"
+        android:pathData="M142,42 h26 a7,7 0 0,0 0,-14 a10,10 0 0,0 -18,-3 a8,8 0 0,0 -8,17 z" />
+    <path
+        android:fillColor="#E2EEF5"
+        android:fillAlpha="0.85"
+        android:pathData="M34,62 h22 a5.5,5.5 0 0,0 0,-11 a8,8 0 0,0 -14,-2 a6.5,6.5 0 0,0 -8,13 z" />
+
+    <!-- Soft sage/mint foliage puffs behind left side -->
+    <path
+        android:fillColor="#CCE5DF"
+        android:pathData="M42,135 C42,112 56,96 72,96 C88,96 98,112 98,135 Z" />
+    <path
+        android:fillColor="#6BB09E"
+        android:fillAlpha="0.88"
+        android:pathData="M56,135 C56,118 68,106 82,106 C95,106 104,118 104,135 Z" />
+
+    <!-- Soft sage/mint foliage puffs behind right side -->
+    <path
+        android:fillColor="#CCE5DF"
+        android:pathData="M116,135 C116,110 132,90 152,90 C168,90 178,110 178,135 Z" />
+    <path
+        android:fillColor="#6BB09E"
+        android:fillAlpha="0.82"
+        android:pathData="M128,135 C128,120 138,109 150,109 C161,109 169,120 169,135 Z" />
+
+    <!-- Delicate leaf veins on right foliage -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.7"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="M150,132 v-18 M150,124 l-6,-5 M150,120 l6,-5" />
+
+    <!-- Sunset Orange sparkle/ray accents at top-left of shield -->
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M48,26 L56,36 L52,39 L44,29 Z" />
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M62,16 L66,28 L61,29 L57,17 Z" />
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M38,40 L50,45 L48,49 L36,44 Z" />
+
+    <!-- Outer Shield (Midnight Navy) -->
+    <path
+        android:fillColor="#102A43"
+        android:pathData="M108,22 L149,36 C152,37 154,40 154,43 L154,75 C154,104 134,126 108,137 C82,126 62,104 62,75 L62,43 C62,40 64,37 67,36 Z" />
+
+    <!-- Inner Shield Face (Crisp White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M108,30 L143,42 C145,42.8 146,44.5 146,46.5 L146,74 C146,98.5 129.5,117.5 108,127.5 C86.5,117.5 70,98.5 70,74 L70,46.5 C70,44.5 71,42.8 73,42 Z" />
+
+    <!-- Subtle soft mint half-tint inside right side of shield for depth -->
+    <path
+        android:fillColor="#EAF7F4"
+        android:pathData="M108,30 L143,42 C145,42.8 146,44.5 146,46.5 L146,74 C146,98.5 129.5,117.5 108,127.5 Z" />
+
+    <!-- Padlock Shackle -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#102A43"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:pathData="M95,72 L95,62 C95,54.5 100.8,49 108,49 C115.2,49 121,54.5 121,62 L121,72" />
+
+    <!-- Padlock Body (Teal) -->
+    <path
+        android:fillColor="#0A8F7D"
+        android:pathData="M88,71 C88,67.5 90.8,65 94.2,65 L121.8,65 C125.2,65 128,67.5 128,71 L128,97 C128,100.8 125,104 121.2,104 L94.8,104 C91,104 88,100.8 88,97 Z" />
+
+    <!-- Padlock right-side soft shade -->
+    <path
+        android:fillColor="#087868"
+        android:fillAlpha="0.35"
+        android:pathData="M108,65 L121.8,65 C125.2,65 128,67.5 128,71 L128,97 C128,100.8 125,104 121.2,104 L108,104 Z" />
+
+    <!-- Padlock Keyhole (Crisp White) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M108,76 a5,5 0 1,1 -0.01,0 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M105.6,83 h4.8 l1,11 h-6.8 z" />
+
+    <!-- Small checkmark badge on bottom-right corner of shield -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M142,106 m-13,0 a13,13 0 1,0 26,0 a13,13 0 1,0 -26,0" />
+    <path
+        android:fillColor="#FF7A1A"
+        android:pathData="M142,106 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M137.2,106.2 L140.6,109.6 L147.2,102.6" />
+
+</vector>
+

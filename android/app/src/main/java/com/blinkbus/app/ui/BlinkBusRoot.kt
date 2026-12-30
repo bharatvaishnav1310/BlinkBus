@@ -29,12 +29,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
-import kotlin.math.abs
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ConfirmationNumber
@@ -62,6 +56,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -106,10 +101,17 @@ import com.blinkbus.app.ui.home.HomeDashboardScreen
 import com.blinkbus.app.ui.lostfound.LostFoundScreen
 import com.blinkbus.app.ui.ride.BlinkRideScreen
 import com.blinkbus.app.ui.rider.RiderScreen
+import com.blinkbus.app.ui.secondary.ContactPreferenceScreen
 import com.blinkbus.app.ui.secondary.DemoDataManagerScreen
+import com.blinkbus.app.ui.secondary.HelpSupportScreen
+import com.blinkbus.app.ui.secondary.LanguageSettingsScreen
 import com.blinkbus.app.ui.secondary.MyBookingsScreen
 import com.blinkbus.app.ui.secondary.NotificationsScreen
+import com.blinkbus.app.ui.secondary.PersonalInfoScreen
+import com.blinkbus.app.ui.secondary.PrivacySecurityScreen
 import com.blinkbus.app.ui.secondary.ProfileScreen
+import com.blinkbus.app.ui.secondary.SavedPlacesScreen
+import com.blinkbus.app.ui.secondary.TermsConditionsScreen
 import com.blinkbus.app.ui.staff.ContactStaffScreen
 import com.blinkbus.app.ui.staff.SimulatedCallScreen
 import com.blinkbus.app.ui.staff.SimulatedChatScreen
@@ -146,11 +148,11 @@ sealed class AppRoute(val showsBottomBar: Boolean = false, val tabIndex: Int = -
     // Focused Workflows (bottom bar hidden for clean immersion)
     data object Search : AppRoute()
     data object FindBus : AppRoute()
-    data class BusDetails(val busId: String) : AppRoute()
+    data class BusDetails(val busId: String, val from: String = "", val to: String = "") : AppRoute()
     data class BusTrack(val busId: String) : AppRoute()
     data class SeatSelect(val busId: String) : AppRoute()
     data class Checkout(val busId: String, val seatSummary: String, val fare: Int) : AppRoute()
-    data class PickupNotify(val busId: String) : AppRoute()
+    data class PickupNotify(val busId: String, val from: String = "", val to: String = "") : AppRoute()
     data object BlinkRide : AppRoute()
     data object LostFound : AppRoute()
     data object ContactStaff : AppRoute()
@@ -161,6 +163,13 @@ sealed class AppRoute(val showsBottomBar: Boolean = false, val tabIndex: Int = -
     data object TourismPlanner : AppRoute()
     data object TourismSavedTrips : AppRoute()
     data object Notifications : AppRoute()
+    data object SavedPlaces : AppRoute()
+    data object PersonalInfo : AppRoute()
+    data object LanguageSettings : AppRoute()
+    data object ContactPreference : AppRoute()
+    data object PrivacySecurity : AppRoute()
+    data object HelpSupport : AppRoute()
+    data object TermsConditions : AppRoute()
     data object DemoManager : AppRoute()
     data object RideChat : AppRoute()
     data object RideCall : AppRoute()
@@ -192,10 +201,9 @@ fun BlinkBusRoot(session: AppSessionHolder) {
     val context = LocalContext.current
     val activity = context as? Activity
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
 
     val stack = remember { mutableStateListOf<AppRoute>(AppRoute.Splash) }
-    val tabPagerState = rememberPagerState(initialPage = 0, pageCount = { 5 })
+    val tabSaveableStateHolder = rememberSaveableStateHolder()
     var transitionMode by remember { mutableStateOf(NavTransitionMode.FORWARD_ZOOM) }
     var lastBackPressMs by remember { mutableLongStateOf(0L) }
     var showExitHint by remember { mutableStateOf(false) }
@@ -209,14 +217,13 @@ fun BlinkBusRoot(session: AppSessionHolder) {
     val isInnerScreen = stack.size > 1 && !current.showsBottomBar
     val previewRoute: AppRoute? = if (isInnerScreen) stack[stack.lastIndex - 1] else null
 
-    // Single source of truth for status bar icons: force dark icons on all non-Home tabs & inner light screens
-    val isHomeTabActive = current == AppRoute.Home && tabPagerState.targetPage == 0
-    LaunchedEffect(isHomeTabActive, current) {
+    // Single source of truth for status bar icons: force dark icons on light screens, white on dark heroes (Home, BusDetails)
+    val isHomeTabActive = current == AppRoute.Home
+    val hasDarkHeader = isHomeTabActive || current is AppRoute.BusDetails
+    LaunchedEffect(hasDarkHeader, current) {
         val act = activity ?: return@LaunchedEffect
-        if (!isHomeTabActive) {
-            val ctrl = androidx.core.view.WindowCompat.getInsetsController(act.window, act.window.decorView)
-            ctrl.isAppearanceLightStatusBars = true
-        }
+        val ctrl = androidx.core.view.WindowCompat.getInsetsController(act.window, act.window.decorView)
+        ctrl.isAppearanceLightStatusBars = !hasDarkHeader
     }
 
     LaunchedEffect(showExitHint) {
@@ -262,40 +269,12 @@ fun BlinkBusRoot(session: AppSessionHolder) {
     }
 
     fun selectTab(route: AppRoute) {
-        val targetPage = route.tabIndex
-        if (targetPage !in 0..4) return
+        if (route.tabIndex !in 0..4) return
         if (current.showsBottomBar && current == route) return
         showExitHint = false
-        val wasOnBottomBar = current.showsBottomBar
-        val distance = abs(targetPage - tabPagerState.currentPage).coerceAtLeast(1)
-        // Deliberate, silky continuous slide so every intermediate screen is clearly visible one by one
-        val duration = when (distance) {
-            1 -> 420
-            2 -> 720
-            3 -> 960
-            else -> 1180
-        }
-        val slideEase = CubicBezierEasing(0.32f, 0.72f, 0.25f, 1f)
         transitionMode = NavTransitionMode.TAB_SWITCH
         stack.clear()
         stack.add(route)
-        scope.launch {
-            if (wasOnBottomBar) {
-                tabPagerState.animateScrollToPage(
-                    page = targetPage,
-                    animationSpec = tween(durationMillis = duration, easing = slideEase)
-                )
-            } else {
-                tabPagerState.scrollToPage(targetPage)
-            }
-        }
-    }
-
-    // Keep pager synced whenever stack lands directly on a tab (e.g. replaceAll(AppRoute.Bookings))
-    LaunchedEffect(current) {
-        if (current.showsBottomBar && current.tabIndex in 0..4 && tabPagerState.currentPage != current.tabIndex && !tabPagerState.isScrollInProgress) {
-            tabPagerState.scrollToPage(current.tabIndex)
-        }
     }
 
     // 1. Interactive Predictive Edge-Back Gesture — STRICTLY for inner screens only
@@ -371,7 +350,10 @@ fun BlinkBusRoot(session: AppSessionHolder) {
             AppRoute.Home -> HomeDashboardScreen(
                 isActiveTab = isHomeTabActive,
                 onOpenSearch = { push(AppRoute.Search) },
-                onOpenBusSearch = { push(AppRoute.FindBus) },
+                onOpenBusSearch = {
+                    MockRepository.clearBusSearch()
+                    push(AppRoute.FindBus)
+                },
                 onOpenBlinkRide = { push(AppRoute.BlinkRide) },
                 onOpenTourism = { push(AppRoute.Tourism()) },
                 onOpenLostFound = { push(AppRoute.LostFound) },
@@ -405,6 +387,13 @@ fun BlinkBusRoot(session: AppSessionHolder) {
             )
             AppRoute.Profile -> ProfileScreen(
                 onOpenNotifications = { push(AppRoute.Notifications) },
+                onOpenSavedPlaces = { push(AppRoute.SavedPlaces) },
+                onOpenPersonalInfo = { push(AppRoute.PersonalInfo) },
+                onOpenLanguage = { push(AppRoute.LanguageSettings) },
+                onOpenContactPref = { push(AppRoute.ContactPreference) },
+                onOpenPrivacySecurity = { push(AppRoute.PrivacySecurity) },
+                onOpenHelpSupport = { push(AppRoute.HelpSupport) },
+                onOpenTerms = { push(AppRoute.TermsConditions) },
                 onOpenDemoManager = { push(AppRoute.DemoManager) },
                 onOpenLegacyRoles = { push(AppRoute.LegacyRolePicker) },
                 onLogout = {
@@ -415,19 +404,25 @@ fun BlinkBusRoot(session: AppSessionHolder) {
 
             AppRoute.Search -> DestinationSearchScreen(
                 onBack = { popViaArrow() },
-                onPickDestination = { push(AppRoute.FindBus) }
+                onPickDestination = { dest ->
+                    MockRepository.clearBusSearch()
+                    MockRepository.setSearchDestination(dest.trim())
+                    push(AppRoute.FindBus)
+                }
             )
             AppRoute.FindBus -> FindBusScreen(
                 onBack = { popViaArrow() },
-                onSelectBusDetails = { id -> push(AppRoute.BusDetails(id)) },
+                onSelectBusDetails = { id, from, to -> push(AppRoute.BusDetails(id, from, to)) },
                 onTrackBus = { id -> push(AppRoute.BusTrack(id)) }
             )
             is AppRoute.BusDetails -> BusRouteDetailsScreen(
                 busId = route.busId,
+                userFrom = route.from,
+                userTo = route.to,
                 onBack = { popViaArrow() },
                 onTrackLive = { push(AppRoute.BusTrack(route.busId)) },
                 onBookTicket = { push(AppRoute.SeatSelect(route.busId)) },
-                onNotifyConductor = { push(AppRoute.PickupNotify(route.busId)) }
+                onNotifyConductor = { push(AppRoute.PickupNotify(route.busId, route.from, route.to)) }
             )
             is AppRoute.BusTrack -> LiveBusTrackingScreen(
                 busId = route.busId,
@@ -448,6 +443,8 @@ fun BlinkBusRoot(session: AppSessionHolder) {
             )
             is AppRoute.PickupNotify -> PickupNotificationScreen(
                 busId = route.busId,
+                userFrom = route.from,
+                userTo = route.to,
                 onBack = { popViaArrow() }
             )
             AppRoute.BlinkRide -> BlinkRideScreen(
@@ -484,7 +481,10 @@ fun BlinkBusRoot(session: AppSessionHolder) {
                 destId = route.destId,
                 onBack = { popViaArrow() },
                 onPlanTour = { push(AppRoute.TourismPlanner) },
-                onFindBus = { push(AppRoute.FindBus) }
+                onFindBus = {
+                    MockRepository.clearBusSearch()
+                    push(AppRoute.FindBus)
+                }
             )
             is AppRoute.TourismGuide -> GuideProfileScreen(
                 guideId = route.guideId,
@@ -505,6 +505,19 @@ fun BlinkBusRoot(session: AppSessionHolder) {
                     }
                 }
             )
+            AppRoute.SavedPlaces -> SavedPlacesScreen(
+                onBack = { popViaArrow() },
+                onOpenSearch = { push(AppRoute.Search) }
+            )
+            AppRoute.PersonalInfo -> PersonalInfoScreen(onBack = { popViaArrow() })
+            AppRoute.LanguageSettings -> LanguageSettingsScreen(onBack = { popViaArrow() })
+            AppRoute.ContactPreference -> ContactPreferenceScreen(onBack = { popViaArrow() })
+            AppRoute.PrivacySecurity -> PrivacySecurityScreen(onBack = { popViaArrow() })
+            AppRoute.HelpSupport -> HelpSupportScreen(
+                onBack = { popViaArrow() },
+                onOpenContactStaff = { push(AppRoute.ContactStaff) }
+            )
+            AppRoute.TermsConditions -> TermsConditionsScreen(onBack = { popViaArrow() })
             AppRoute.DemoManager -> DemoDataManagerScreen(onBack = { popViaArrow() })
 
             // Preserved NH 58 live backend roles
@@ -562,11 +575,11 @@ fun BlinkBusRoot(session: AppSessionHolder) {
                         }
                     }
             ) {
-                // Use HorizontalPager for the 5 bottom-nav screens so jumping e.g. Home -> Profile
-                // sweeps smoothly past every intermediate screen in between.
-                val rootVisualKey: Any = if (current.showsBottomBar) "main_tab_pager" else current
+                // Sudden instant switch between bottom-nav tabs (no sliding transition).
+                // SaveableStateProvider preserves scroll position & local state for all 5 main tabs
+                // when navigating into inner screens and coming back (and across tab switches).
                 AnimatedContent(
-                    targetState = rootVisualKey,
+                    targetState = current,
                     transitionSpec = {
                         when (transitionMode) {
                             NavTransitionMode.FORWARD_ZOOM -> BlinkMotion.zoomForward()
@@ -576,34 +589,20 @@ fun BlinkBusRoot(session: AppSessionHolder) {
                         }
                     },
                     label = "blink_root_nav"
-                ) { visualKey ->
-                    if (visualKey == "main_tab_pager") {
-                        HorizontalPager(
-                            state = tabPagerState,
-                            userScrollEnabled = false,
-                            beyondViewportPageCount = 1,
-                            pageSpacing = 12.dp,
-                            key = { it },
-                            modifier = Modifier.fillMaxSize().background(CloudGrey)
-                        ) { page ->
-                            val pageRoute = when (page) {
-                                0 -> AppRoute.Home
-                                1 -> AppRoute.Explore
-                                2 -> AppRoute.Bookings
-                                3 -> AppRoute.Play
-                                else -> AppRoute.Profile
-                            }
-                            RenderRoute(pageRoute)
+                ) { targetRoute ->
+                    if (targetRoute.showsBottomBar) {
+                        tabSaveableStateHolder.SaveableStateProvider(key = "main_tab_${targetRoute.tabIndex}") {
+                            RenderRoute(targetRoute)
                         }
                     } else {
-                        RenderRoute(visualKey as AppRoute)
+                        RenderRoute(targetRoute)
                     }
                 }
             }
 
             // Floating pill bottom navigation bar comfortably housing all 5 icons + labels
             if (current.showsBottomBar) {
-                val activeBarIndex = tabPagerState.targetPage.coerceIn(0, 4)
+                val activeBarIndex = current.tabIndex.coerceIn(0, 4)
                 BlinkBottomNavigationBar(
                     tabs = tabs,
                     activeTabIndex = activeBarIndex,

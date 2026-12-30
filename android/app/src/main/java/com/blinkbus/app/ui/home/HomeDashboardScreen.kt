@@ -8,6 +8,10 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +22,13 @@ import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.unit.lerp as lerpDp
 import kotlin.math.roundToInt
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -40,12 +50,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SportsEsports
 import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Forum
@@ -54,11 +68,15 @@ import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +87,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
@@ -195,10 +214,16 @@ fun HomeDashboardScreen(
         if (isActiveTab) {
             controller?.isAppearanceLightStatusBars = !useLightStatusIcons
         }
-        onDispose {
-            if (isActiveTab) {
-                controller?.isAppearanceLightStatusBars = true
-            }
+        onDispose { }
+    }
+
+    LaunchedEffect(view, isActiveTab, useLightStatusIcons) {
+        if (isActiveTab) {
+            val window = (view.context as? Activity)?.window
+            val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+            controller?.isAppearanceLightStatusBars = !useLightStatusIcons
+            delay(150)
+            controller?.isAppearanceLightStatusBars = !useLightStatusIcons
         }
     }
 
@@ -1271,97 +1296,646 @@ private fun HomeSectionHeading(
     }
 }
 
+private data class HardcodedLocationSuggestion(
+    val name: String,
+    val subtitle: String,
+    val category: String
+)
+
+private val HardcodedDestinations = listOf(
+    // Primary Udaipur ↔ Chittorgarh stops (via Mangalwad)
+    HardcodedLocationSuggestion("Udaipur City (Udiapole)", "Main Bus Stand, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Debari", "Outskirts Stop, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Dabok (Airport Rd)", "Maharana Pratap Airport, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Bhatewar", "Via Mangalwad, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Mangalwad", "Midway Stop, Chittorgarh", "Stop"),
+    HardcodedLocationSuggestion("Bhadsora", "Sanwariya Seth Turn, Chittorgarh", "Stop"),
+    HardcodedLocationSuggestion("Bansen", "Near Chittorgarh", "Stop"),
+    HardcodedLocationSuggestion("Chittorgarh Bus Stand", "Main Bus Stand, Chittorgarh", "Stop"),
+    // Alternate Udaipur ↔ Chittorgarh stops (via Fatehnagar)
+    HardcodedLocationSuggestion("Mavli", "Via Fatehnagar, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Fatehnagar", "Town Stop, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Bhupalsagar", "Between Fatehnagar & Kapasan", "Stop"),
+    HardcodedLocationSuggestion("Kapasan", "Town Stop, Chittorgarh", "Stop"),
+    // Popular nearby stops & landmarks
+    HardcodedLocationSuggestion("Udaipur City Railway Station", "Station Road, Udaipur", "Station"),
+    HardcodedLocationSuggestion("Pratap Nagar Chauraha", "Pratap Nagar, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("MLSU University", "Pratap Nagar, Udaipur", "Landmark"),
+    HardcodedLocationSuggestion("Hiran Magri Sector 4", "Residential Hub, Udaipur", "Area"),
+    HardcodedLocationSuggestion("Fateh Sagar Lake", "Promenade, Udaipur", "Landmark"),
+    HardcodedLocationSuggestion("City Palace", "Old City, Udaipur", "Landmark"),
+    HardcodedLocationSuggestion("Sukher Circle", "Marble Market, Udaipur", "Stop"),
+    HardcodedLocationSuggestion("Eklingji", "Temple Stop, Towards Nathdwara", "Stop"),
+    HardcodedLocationSuggestion("Delwara", "Near Eklingji, Rajsamand", "Stop"),
+    HardcodedLocationSuggestion("Chittorgarh Railway Station", "Station Road, Chittorgarh", "Station"),
+    HardcodedLocationSuggestion("Chittorgarh Fort", "Heritage Landmark, Chittorgarh", "Landmark"),
+    HardcodedLocationSuggestion("Nimbahera", "Via Chittorgarh (South-East)", "Stop"),
+    HardcodedLocationSuggestion("Nathdwara", "Via Eklingji, Rajsamand", "Stop")
+)
+
 @Composable
 fun DestinationSearchScreen(
     onBack: () -> Unit,
     onPickDestination: (String) -> Unit
 ) {
     var query by remember { mutableStateOf("") }
+    val trimmedQuery = query.trim()
     val recents by MockRepository.recentSearches.collectAsState()
     val profile by MockRepository.userProfile.collectAsState()
-    val filtered = MockRepository.allLocations.filter {
-        query.isBlank() || it.contains(query, ignoreCase = true)
+    val focusRequester = remember { FocusRequester() }
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val view = LocalView.current
+
+    // Enforce white status bar icons over the dark Midnight Navy header without racing Home's state
+    DisposableEffect(view) {
+        val window = (view.context as? Activity)?.window
+        window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false }
+        onDispose { }
     }
 
-    Column(modifier = Modifier.fillMaxSize().background(CloudGrey)) {
-        BlinkTopBar(title = "Where to?", subtitle = "Select a destination", onBack = onBack)
+    LaunchedEffect(view) {
+        val window = (view.context as? Activity)?.window
+        window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false }
+        delay(150)
+        window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = false }
+    }
+
+    LaunchedEffect(Unit) {
+        delay(120)
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
+    val filtered = remember(trimmedQuery) {
+        if (trimmedQuery.isBlank()) {
+            HardcodedDestinations
+        } else {
+            val q = trimmedQuery.lowercase()
+            HardcodedDestinations
+                .filter {
+                    it.name.lowercase().contains(q) ||
+                        it.subtitle.lowercase().contains(q) ||
+                        it.category.lowercase().contains(q)
+                }
+                .sortedWith(
+                    compareBy<HardcodedLocationSuggestion>(
+                        { !it.name.lowercase().startsWith(q) },
+                        { !it.name.lowercase().split(" ", "(", "-").any { w -> w.startsWith(q) } },
+                        { !it.name.lowercase().contains(q) },
+                        { it.name }
+                    )
+                )
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF3F6F9))
+    ) {
+        // Midnight Navy hero header fading seamlessly into the cloud canvas
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Ultra-smooth multi-stop vertical gradient (zero hard edges or abrupt blur lines)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            0.00f to MidnightNavy,
+                            0.42f to MidnightNavy,
+                            0.58f to Color(0xFF1C3B57),
+                            0.72f to Color(0xFF47647D),
+                            0.84f to Color(0xFF9EB0C0),
+                            0.93f to Color(0xFFDCE5ED),
+                            1.00f to Color(0xFFF3F6F9)
+                        )
+                    )
+            ) {
+                // Soft full-width frosted sheen that ramps smoothly from 0 alpha (no hard top edge)
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0.00f to Color.Transparent,
+                                0.48f to Color.Transparent,
+                                0.74f to PureWhite.copy(alpha = 0.16f),
+                                0.90f to PureWhite.copy(alpha = 0.36f),
+                                1.00f to Color(0xFFF3F6F9)
+                            )
+                        )
+                )
+
+                // Subtle graphic route-line accent echoing a real transit corridor map
+                Canvas(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .size(width = 190.dp, height = 140.dp)
+                ) {
+                    val arc = Path().apply {
+                        moveTo(size.width * 0.12f, size.height * 0.85f)
+                        cubicTo(
+                            size.width * 0.35f, size.height * 0.18f,
+                            size.width * 0.72f, size.height * 0.52f,
+                            size.width * 0.90f, size.height * 0.14f
+                        )
+                    }
+                    drawPath(
+                        path = arc,
+                        color = Color(0xFFFF9A4D).copy(alpha = 0.32f),
+                        style = Stroke(
+                            width = 2.5.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
+                        )
+                    )
+                    drawCircle(
+                        color = Color(0xFF4FD1C5).copy(alpha = 0.65f),
+                        radius = 5.dp.toPx(),
+                        center = Offset(size.width * 0.12f, size.height * 0.85f),
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                    drawCircle(
+                        color = SunsetOrange.copy(alpha = 0.90f),
+                        radius = 5.5.dp.toPx(),
+                        center = Offset(size.width * 0.90f, size.height * 0.14f)
+                    )
+                    drawCircle(
+                        color = SunsetOrange.copy(alpha = 0.25f),
+                        radius = 12.dp.toPx(),
+                        center = Offset(size.width * 0.90f, size.height * 0.14f)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 84.dp)
+                ) {
+                    Surface(
+                        onClick = onBack,
+                        shape = CircleShape,
+                        color = PureWhite.copy(alpha = 0.14f),
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                tint = PureWhite,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
+
+                    Text(
+                        text = "Where to?",
+                        color = PureWhite,
+                        fontSize = 32.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.8).sp
+                    )
+                }
+            }
+
+            // Elevated search pill nestled right across the frosted gradient transition
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = PureWhite,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(start = 18.dp, end = 18.dp, bottom = 2.dp)
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    textStyle = MaterialTheme.typography.titleMedium.copy(
+                        color = MidnightNavy,
+                        fontSize = 17.5.sp,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    placeholder = {
+                        Text(
+                            text = "Search stop or city",
+                            fontSize = 17.5.sp,
+                            color = TextMuted
+                        )
+                    },
+                    leadingIcon = {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .size(34.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(SunsetOrange.copy(alpha = 0.13f))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Search,
+                                contentDescription = null,
+                                tint = SunsetOrange,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = "Clear search",
+                                    tint = TextSecondary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = PureWhite,
+                        unfocusedContainerColor = PureWhite,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                )
+            }
+        }
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Search stops, stations, landmarks") },
-                leadingIcon = { Icon(Icons.Outlined.Search, null, tint = VibrantTeal) },
-                singleLine = true,
-                shape = RoundedCornerShape(BlinkRadii.Input),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = PureWhite,
-                    unfocusedContainerColor = PureWhite,
-                    focusedBorderColor = VibrantTeal,
-                    unfocusedBorderColor = DividerSubtle
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            BlinkCard {
+            if (trimmedQuery.isBlank()) {
+                // Compact neutral pill buttons (minimal vertical footprint, no heavy colors)
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onPickDestination("Central Bus Stand") }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.MyLocation, null, tint = VibrantTeal, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Current Location (Simulated)", style = MaterialTheme.typography.bodyMedium, color = MidnightNavy, fontWeight = FontWeight.SemiBold)
-                        Text("Central Bus Stand area", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                    }
-                }
-                Spacer(Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().clickable { onPickDestination("City Centre") }.padding(vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.LocationOn, null, tint = MidnightNavy, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text("Saved Home", style = MaterialTheme.typography.bodyMedium, color = MidnightNavy, fontWeight = FontWeight.SemiBold)
-                        Text(profile.savedHome, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                    }
-                }
-            }
-            if (query.isBlank()) {
-                BlinkSectionHeader("Recent Searches")
-                BlinkCard {
-                    recents.forEachIndexed { idx, r ->
+                    Surface(
+                        onClick = { onPickDestination("Udaipur City (Udiapole)") },
+                        shape = RoundedCornerShape(50),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().clickable { onPickDestination(r.substringAfter("→ ").trim()) }.padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
                         ) {
-                            Icon(Icons.Outlined.Search, null, tint = TextMuted, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(r, style = MaterialTheme.typography.bodyMedium, color = MidnightNavy)
+                            Icon(
+                                imageVector = Icons.Rounded.MyLocation,
+                                contentDescription = null,
+                                tint = MidnightNavy,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Current Location",
+                                color = MidnightNavy,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
                         }
-                        if (idx < recents.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(LightBlueGrey))
+                    }
+
+                    Surface(
+                        onClick = { onPickDestination(profile.savedHome) },
+                        shape = RoundedCornerShape(50),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                        modifier = Modifier.weight(1f).height(40.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Home,
+                                contentDescription = null,
+                                tint = MidnightNavy,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "Home",
+                                color = MidnightNavy,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
-            }
-            BlinkSectionHeader("Suggested Destinations")
-            BlinkCard {
-                filtered.forEachIndexed { idx, loc ->
+
+                // Bus Class quick preference card (neutral — no demo route leaked before search)
+                val selectedClass by MockRepository.selectedBusClass.collectAsState()
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable { onPickDestination(loc) }.padding(vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.LocationOn, null, tint = VibrantTeal, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text(loc, style = MaterialTheme.typography.bodyMedium, color = MidnightNavy)
+                        Text(
+                            text = "BUS CLASS",
+                            color = Color(0xFF64748B),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp
+                        )
+                        Text(
+                            text = selectedClass?.subtitle ?: "All classes • UDR–CHG ₹130+",
+                            color = TextSecondary,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
-                    if (idx < filtered.lastIndex) Box(Modifier.fillMaxWidth().height(1.dp).background(LightBlueGrey))
+
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, Color(0xFFE5ECF2)),
+                        shadowElevation = 1.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            com.blinkbus.app.data.mock.BusClass.entries.forEach { busClass ->
+                                val isSelected = busClass == selectedClass
+                                Surface(
+                                    onClick = {
+                                        MockRepository.setSelectedBusClass(
+                                            if (isSelected) null else busClass
+                                        )
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = if (isSelected) SunsetOrange else Color(0xFFF3F6F9),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (isSelected) SunsetOrange else Color(0xFFE2E8F0)
+                                    )
+                                ) {
+                                    Text(
+                                        text = busClass.shortLabel,
+                                        color = if (isSelected) PureWhite else MidnightNavy,
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Recent trips styled like a compact transit-timeline card
+                if (recents.isNotEmpty()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "RECENT TRIPS",
+                            color = Color(0xFF64748B),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            letterSpacing = 1.sp,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, Color(0xFFE5ECF2)),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                recents.forEachIndexed { idx, r ->
+                                    val hasArrow = r.contains("→")
+                                    val fromLabel = if (hasArrow) r.substringBefore("→").trim() else null
+                                    val toLabel = if (hasArrow) r.substringAfter("→").trim() else r
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onPickDestination(toLabel) }
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                                            modifier = Modifier.width(16.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .border(1.8.dp, MidnightNavy, CircleShape)
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(1.8.dp)
+                                                    .height(8.dp)
+                                                    .background(Color(0xFFCBD5E1))
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(SunsetOrange)
+                                            )
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = toLabel,
+                                                color = MidnightNavy,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            if (fromLabel != null) {
+                                                Text(
+                                                    text = "from $fromLabel",
+                                                    color = TextSecondary,
+                                                    fontSize = 12.sp
+                                                )
+                                            }
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = null,
+                                            tint = Color(0xFF94A3B8),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    if (idx < recents.lastIndex) {
+                                        HorizontalDivider(
+                                            color = Color(0xFFF1F5F9),
+                                            thickness = 1.dp,
+                                            modifier = Modifier.padding(start = 42.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // Compact real-time search results so more items fit above the keyboard
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (filtered.isEmpty()) "NO MATCHES" else "RESULTS · ${filtered.size}",
+                        color = Color(0xFF64748B),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+
+                    if (filtered.isEmpty()) {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, Color(0xFFE5ECF2)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 20.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Search,
+                                    contentDescription = null,
+                                    tint = TextMuted,
+                                    modifier = Modifier.size(26.dp)
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = "Nothing found for \"$trimmedQuery\"",
+                                    fontSize = 15.sp,
+                                    color = MidnightNavy,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "Try Udaipur, Dabok, Bhatewar, or Chittorgarh.",
+                                    fontSize = 13.sp,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                    } else {
+                        Surface(
+                            shape = RoundedCornerShape(20.dp),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, Color(0xFFE5ECF2)),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                filtered.forEachIndexed { idx, loc ->
+                                    val annotatedName = remember(loc.name, trimmedQuery) {
+                                        buildAnnotatedString {
+                                            val matchIndex = loc.name.indexOf(trimmedQuery, ignoreCase = true)
+                                            if (matchIndex >= 0) {
+                                                append(loc.name.substring(0, matchIndex))
+                                                withStyle(
+                                                    SpanStyle(
+                                                        color = SunsetOrange,
+                                                        fontWeight = FontWeight.Medium
+                                                    )
+                                                ) {
+                                                    append(loc.name.substring(matchIndex, matchIndex + trimmedQuery.length))
+                                                }
+                                                append(loc.name.substring(matchIndex + trimmedQuery.length))
+                                            } else {
+                                                append(loc.name)
+                                            }
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onPickDestination(loc.name) }
+                                            .padding(horizontal = 14.dp, vertical = 9.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(32.dp)
+                                                .clip(RoundedCornerShape(10.dp))
+                                                .background(if (loc.category == "Station") Color(0xFFFFF4E4) else Color(0xFFEAF7F4))
+                                        ) {
+                                            Icon(
+                                                imageVector = if (loc.category == "Station") Icons.Rounded.DirectionsBus else Icons.Rounded.LocationOn,
+                                                contentDescription = null,
+                                                tint = if (loc.category == "Station") SunsetOrange else Color(0xFF0A8F7D),
+                                                modifier = Modifier.size(17.dp)
+                                            )
+                                        }
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(
+                                            text = annotatedName,
+                                            fontSize = 14.5.sp,
+                                            color = MidnightNavy,
+                                            fontWeight = FontWeight.Normal,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Surface(
+                                            shape = RoundedCornerShape(7.dp),
+                                            color = Color(0xFFF1F5F9)
+                                        ) {
+                                            Text(
+                                                text = loc.category.uppercase(),
+                                                color = Color(0xFF64748B),
+                                                fontSize = 9.5.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                letterSpacing = 0.4.sp,
+                                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                    }
+                                    if (idx < filtered.lastIndex) {
+                                        HorizontalDivider(
+                                            color = Color(0xFFF1F5F9),
+                                            thickness = 1.dp,
+                                            modifier = Modifier.padding(start = 58.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
         }
     }
 }

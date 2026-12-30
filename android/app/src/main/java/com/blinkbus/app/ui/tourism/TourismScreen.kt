@@ -1,6 +1,18 @@
 package com.blinkbus.app.ui.tourism
 
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -8,8 +20,16 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,16 +63,26 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.MonetizationOn
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.WbSunny
+import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CurrencyRupee
 import androidx.compose.material.icons.rounded.DirectionsBus
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -80,6 +110,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.blinkbus.app.R
 import com.blinkbus.app.data.mock.BookingKind
 import com.blinkbus.app.data.mock.BookingStatus
@@ -136,12 +167,12 @@ fun TourismScreen(
             .padding(top = 8.dp, bottom = 108.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)
     ) {
-        // Centered header scrolling with content (no subtext)
-        Box(
+        // Left-aligned bold "Explore" heading matching Profile screen
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .padding(horizontal = 16.dp)
+                .padding(top = 10.dp, start = 18.dp, end = 18.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             if (onBack != null) {
                 Surface(
@@ -149,27 +180,28 @@ fun TourismScreen(
                     shape = RoundedCornerShape(13.dp),
                     color = PureWhite,
                     border = BorderStroke(1.dp, DividerSubtle),
-                    modifier = Modifier.size(40.dp).align(Alignment.CenterStart)
+                    modifier = Modifier.size(40.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = MidnightNavy, modifier = Modifier.size(19.dp))
                     }
                 }
+                Spacer(Modifier.width(12.dp))
             }
             Text(
                 text = "Explore",
-                style = MaterialTheme.typography.titleLarge,
                 color = MidnightNavy,
+                fontSize = 31.sp,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Center)
+                letterSpacing = (-0.6).sp,
+                modifier = Modifier.padding(start = 2.dp).weight(1f)
             )
             Surface(
                 onClick = onOpenSavedTrips,
                 shape = RoundedCornerShape(BlinkRadii.Pill),
-                color = LightBlueGrey,
-                modifier = Modifier.align(Alignment.CenterEnd)
+                color = LightBlueGrey
             ) {
-                Text("My Trips", style = MaterialTheme.typography.labelSmall, color = MidnightNavy, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text("My Trips", style = MaterialTheme.typography.labelSmall, color = MidnightNavy, modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
             }
         }
             BlinkChipRow(
@@ -967,70 +999,695 @@ fun TourPlannerScreen(onBack: () -> Unit) {
     }
 }
 
+private val GuidePageBg = Color(0xFFF3F6F9)
+private val GuideTeal = Color(0xFF006B68)
+private val GuideMintBg = Color(0xFFEAF5F3)
+private val GuideMintBorder = Color(0xFFD2E8E4)
+private val GuideAmber = Color(0xFFD98A16)
+private val GuideCreamBg = Color(0xFFFFF6E8)
+private val GuideCreamBorder = Color(0xFFF4DEC0)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuideProfileScreen(guideId: String, onBack: () -> Unit) {
     val guide = MockRepository.tourGuides.find { it.id == guideId } ?: MockRepository.tourGuides.first()
     var booked by remember { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxSize().background(CloudGrey)) {
-        BlinkTopBar(title = guide.name, subtitle = "Demo Guide Profile", onBack = onBack, trailing = { DemoModePill() })
-        Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            BlinkCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+    var favorite by remember { mutableStateOf(false) }
+
+    LaunchedEffect(booked) {
+        if (booked) {
+            delay(4000L)
+            booked = false
+        }
+    }
+    val scrollState = rememberScrollState()
+    val context = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val statusBarHeightPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
+    val photoTopOffsetPx = statusBarHeightPx + with(density) { 66.dp.toPx() }
+    val photoHeightPx = with(density) { 368.dp.toPx() }
+
+    val guideBitmap: Bitmap? = remember(guide.avatarRes) {
+        guide.avatarRes?.let { resId ->
+            runCatching {
+                val opts = BitmapFactory.Options().apply { inSampleSize = 4 }
+                BitmapFactory.decodeResource(context.resources, resId, opts)
+            }.getOrNull()
+        }
+    }
+
+    // Dynamically pick dark or white status bar icons based on the luminance of whatever sits behind the status bar
+    val useLightStatusBarIcons by remember(guideBitmap, photoTopOffsetPx, photoHeightPx, statusBarHeightPx) {
+        derivedStateOf {
+            val scrollY = scrollState.value.toFloat()
+            val sampleY = scrollY + statusBarHeightPx * 0.5f
+            val inPhoto = sampleY in photoTopOffsetPx..(photoTopOffsetPx + photoHeightPx)
+            if (!inPhoto) {
+                // Cloud Grey top area or Pure White sheet below -> dark icons
+                true
+            } else {
+                val fracY = ((sampleY - photoTopOffsetPx) / photoHeightPx).coerceIn(0f, 1f)
+                val bmp = guideBitmap
+                val rawLum = if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+                    val py = (fracY * (bmp.height - 1)).toInt().coerceIn(0, bmp.height - 1)
+                    var sum = 0.0
+                    val samples = 16
+                    for (i in 0 until samples) {
+                        val px = ((i + 0.5f) / samples * bmp.width).toInt().coerceIn(0, bmp.width - 1)
+                        val c = bmp.getPixel(px, py)
+                        val r = android.graphics.Color.red(c) / 255.0
+                        val g = android.graphics.Color.green(c) / 255.0
+                        val b = android.graphics.Color.blue(c) / 255.0
+                        sum += 0.299 * r + 0.587 * g + 0.114 * b
+                    }
+                    (sum / samples).toFloat()
+                } else {
+                    0.15f
+                }
+                // Account for the Midnight Navy bottom gradient scrim applied over the lower half of the photo
+                val scrimAlpha = when {
+                    fracY <= 0.50f -> 0f
+                    fracY <= 0.76f -> (fracY - 0.50f) / 0.26f * 0.45f
+                    else -> 0.45f + (fracY - 0.76f) / 0.24f * 0.41f
+                }
+                val effectiveLum = rawLum * (1f - scrimAlpha) + 0.12f * scrimAlpha
+                effectiveLum >= 0.55f
+            }
+        }
+    }
+
+    DisposableEffect(view, useLightStatusBarIcons) {
+        val window = (view.context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = useLightStatusBarIcons
+        onDispose {
+            if (previous != null) {
+                controller.isAppearanceLightStatusBars = previous
+            }
+        }
+    }
+
+    val specialities = remember(guide.expertise) {
+        guide.expertise
+            .split(",", "&", "•", "/")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { listOf(guide.expertise) }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(GuidePageBg)
+    ) {
+        // Scrollable body — white sheet extends all the way to the bottom with no abrupt edge
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+        ) {
+            // Reserve space so the hero photo starts neatly below the floating top buttons
+            Spacer(
+                modifier = Modifier
+                    .statusBarsPadding()
+                    .height(66.dp)
+            )
+
+            // Rounded-rectangle hero photo card with ONLY the name in the bottom row
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                shadowElevation = 6.dp,
+                color = MidnightNavy,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .height(368.dp)
+            ) {
+                Box(modifier = Modifier.fillMaxSize()) {
                     if (guide.avatarRes != null) {
                         Image(
                             painter = painterResource(id = guide.avatarRes),
                             contentDescription = guide.name,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .size(66.dp)
-                                .clip(CircleShape)
-                                .background(LightBlueGrey)
+                            alignment = Alignment.TopCenter,
+                            modifier = Modifier.fillMaxSize()
                         )
                     } else {
-                        InitialsAvatar(guide.initials, size = 66.dp, backgroundColor = MidnightNavy, textColor = PureWhite)
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(guide.name, style = MaterialTheme.typography.titleMedium, color = MidnightNavy)
-                        Text("${guide.city} • ${guide.experienceYears} yrs exp", style = MaterialTheme.typography.bodySmall, color = TextSecondary)
-                        Text("★ ${guide.rating} (${guide.reviewsCount} demo reviews)", style = MaterialTheme.typography.labelSmall, color = VibrantTeal)
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(guide.bio, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-                Spacer(Modifier.height(10.dp))
-                Text("Languages: ${guide.languages.joinToString()}", style = MaterialTheme.typography.labelMedium, color = MidnightNavy)
-                Text("Rate: ₹${guide.hourlyPrice} / hour", style = MaterialTheme.typography.labelMedium, color = MidnightNavy)
-            }
-            if (booked) {
-                BlinkCard {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CheckCircle, null, tint = StatusGreen, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text("Guide reservation added to My Bookings (Demo).", style = MaterialTheme.typography.bodyMedium, color = MidnightNavy)
-                    }
-                }
-            } else {
-                BlinkPrimaryButton(
-                    text = "Book This Guide (Demo ₹${guide.hourlyPrice * 2} for 2h)",
-                    enabled = guide.availableToday,
-                    onClick = {
-                        MockRepository.addBooking(
-                            DemoBooking(
-                                id = "TG-${(1000..9999).random()}",
-                                kind = BookingKind.TOUR_GUIDE,
-                                title = "Guide: ${guide.name}",
-                                subtitle = "${guide.city} • ${guide.expertise}",
-                                date = "26 Dec 2026", time = "10:00 AM (2 hrs)",
-                                fare = guide.hourlyPrice * 2, status = BookingStatus.UPCOMING
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(MidnightNavy, Color(0xFF1D3E58))
+                                    )
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = guide.initials,
+                                color = PureWhite.copy(alpha = 0.22f),
+                                fontSize = 96.sp,
+                                fontWeight = FontWeight.ExtraBold
                             )
+                        }
+                    }
+
+                    // Smooth Midnight Navy gradient overlay for crisp name legibility
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    0.0f to Color.Transparent,
+                                    0.50f to Color.Transparent,
+                                    0.76f to MidnightNavy.copy(alpha = 0.45f),
+                                    1.0f to MidnightNavy.copy(alpha = 0.86f)
+                                )
+                            )
+                    )
+
+                    Text(
+                        text = guide.name,
+                        color = PureWhite,
+                        fontSize = 31.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = (-0.5).sp,
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(horizontal = 22.dp, vertical = 20.dp)
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            // Clean rounded content sheet extending seamlessly past the bottom booking pill
+            Surface(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = PureWhite,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(start = 18.dp, end = 18.dp, top = 18.dp, bottom = 96.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Location, specialty & Demo Profile capsule
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = guide.city,
+                                color = MidnightNavy,
+                                fontSize = 15.5.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = guide.expertise,
+                                color = TextSecondary,
+                                fontSize = 13.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = GuideCreamBg
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .clip(CircleShape)
+                                        .background(GuideAmber)
+                                )
+                                Text(
+                                    text = "DEMO",
+                                    color = GuideAmber,
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    letterSpacing = 0.7.sp
+                                )
+                            }
+                        }
+                    }
+
+                    // Open, cardless stats row separated by subtle hairlines
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        GuideStatItem(
+                            icon = Icons.Outlined.WorkOutline,
+                            iconTint = GuideTeal,
+                            value = "${guide.experienceYears} yrs",
+                            label = "Experience",
+                            modifier = Modifier.weight(1f)
                         )
-                        booked = true
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(36.dp)
+                                .background(Color(0xFFE9EFF4))
+                        )
+                        GuideStatItem(
+                            icon = Icons.Rounded.Star,
+                            iconTint = GuideAmber,
+                            value = "${guide.rating}",
+                            label = "Rating",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(36.dp)
+                                .background(Color(0xFFE9EFF4))
+                        )
+                        GuideStatItem(
+                            icon = Icons.Rounded.Translate,
+                            iconTint = MidnightNavy,
+                            value = "${guide.languages.size}",
+                            label = "Languages",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    HorizontalDivider(color = Color(0xFFF0F4F7), thickness = 1.dp)
+
+                    // About section
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        GuideSectionHeading("About")
+                        Text(
+                            text = guide.bio,
+                            color = Color(0xFF475569),
+                            fontSize = 14.5.sp,
+                            lineHeight = 21.sp
+                        )
+                    }
+
+                    HorizontalDivider(color = Color(0xFFF0F4F7), thickness = 1.dp)
+
+                    // Languages section (soft borderless chips)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GuideSectionHeading("Languages")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            guide.languages.forEach { lang ->
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = GuideMintBg
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.Language,
+                                            contentDescription = null,
+                                            tint = GuideTeal,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = lang,
+                                            color = MidnightNavy,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Specialises in section (soft borderless chips)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        GuideSectionHeading("Specialises in")
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            specialities.forEach { item ->
+                                val icon = when {
+                                    item.contains("photo", ignoreCase = true) -> Icons.Outlined.CameraAlt
+                                    item.contains("craft", ignoreCase = true) || item.contains("art", ignoreCase = true) -> Icons.Outlined.Palette
+                                    else -> Icons.Outlined.AccountBalance
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = GuideCreamBg
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = icon,
+                                            contentDescription = null,
+                                            tint = GuideAmber,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Text(
+                                            text = item,
+                                            color = MidnightNavy,
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0xFFF0F4F7), thickness = 1.dp)
+
+                    // Clean open Hourly Rate row with Rupee icon
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(CircleShape)
+                                .background(GuideCreamBg)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CurrencyRupee,
+                                contentDescription = null,
+                                tint = GuideAmber,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Hourly rate",
+                                color = MidnightNavy,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Minimum 2-hour booking",
+                                color = TextSecondary,
+                                fontSize = 12.5.sp
+                            )
+                        }
+                        Text(
+                            text = "₹${guide.hourlyPrice} / hr",
+                            color = MidnightNavy,
+                            fontSize = 19.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                    }
+                }
             }
         }
+
+        // Floating top buttons (stay permanently fixed with NO opaque bar canvas behind them)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = PureWhite,
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                modifier = Modifier.size(42.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MidnightNavy,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    onClick = { },
+                    shape = CircleShape,
+                    color = PureWhite,
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Outlined.Share,
+                            contentDescription = "Share",
+                            tint = MidnightNavy,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                Surface(
+                    onClick = { favorite = !favorite },
+                    shape = CircleShape,
+                    color = PureWhite,
+                    shadowElevation = 4.dp,
+                    border = BorderStroke(1.dp, Color(0xFFE6ECF2)),
+                    modifier = Modifier.size(42.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (favorite) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            contentDescription = "Favorite",
+                            tint = if (favorite) Color(0xFFE04848) else MidnightNavy,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Soft bottom fade scrim behind the floating booking pill
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(104.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color.Transparent,
+                            PureWhite.copy(alpha = 0.90f),
+                            PureWhite
+                        )
+                    )
+                )
+        )
+
+        // Floating pill booking bar with smooth transition & auto-reset after 4000ms
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 18.dp, vertical = 12.dp)
+        ) {
+            AnimatedContent(
+                targetState = booked,
+                transitionSpec = {
+                    (fadeIn(tween(280)) + scaleIn(tween(280), initialScale = 0.96f))
+                        .togetherWith(fadeOut(tween(220)) + scaleOut(tween(220), targetScale = 0.96f))
+                },
+                label = "book_guide_pill_transition"
+            ) { isBooked ->
+                if (isBooked) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = GuideMintBg,
+                        border = BorderStroke(1.dp, GuideMintBorder),
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(66.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 20.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Rounded.CheckCircle, null, tint = GuideTeal, modifier = Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "Guide booked! Added to My Bookings.",
+                                color = MidnightNavy,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MidnightNavy,
+                        shadowElevation = 10.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(66.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(start = 24.dp, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.Bottom,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "₹${guide.hourlyPrice * 2}",
+                                        color = PureWhite,
+                                        fontSize = 19.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-0.3).sp
+                                    )
+                                    Text(
+                                        text = "· 2 hours",
+                                        color = PureWhite.copy(alpha = 0.72f),
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(bottom = 1.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (guide.availableToday) "Available today" else "Unavailable today",
+                                    color = if (guide.availableToday) Color(0xFF6EE7D8) else PureWhite.copy(alpha = 0.5f),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+
+                            Surface(
+                                onClick = {
+                                    if (guide.availableToday) {
+                                        MockRepository.addBooking(
+                                            DemoBooking(
+                                                id = "TG-${(1000..9999).random()}",
+                                                kind = BookingKind.TOUR_GUIDE,
+                                                title = "Guide: ${guide.name}",
+                                                subtitle = "${guide.city} • ${guide.expertise}",
+                                                date = "26 Dec 2026",
+                                                time = "10:00 AM (2 hrs)",
+                                                fare = guide.hourlyPrice * 2,
+                                                status = BookingStatus.UPCOMING
+                                            )
+                                        )
+                                        booked = true
+                                    }
+                                },
+                                shape = RoundedCornerShape(50),
+                                color = if (guide.availableToday) GuideTeal else TextMuted,
+                                modifier = Modifier.height(50.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.padding(horizontal = 24.dp)
+                                ) {
+                                    Text(
+                                        text = "Book Guide",
+                                        color = PureWhite,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuideSectionHeading(title: String) {
+    Text(
+        text = title,
+        color = MidnightNavy,
+        fontSize = 18.sp,
+        fontWeight = FontWeight.ExtraBold,
+        letterSpacing = (-0.3).sp
+    )
+}
+
+@Composable
+private fun GuideStatItem(
+    icon: ImageVector,
+    iconTint: Color,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(17.dp)
+            )
+            Text(
+                text = value,
+                color = MidnightNavy,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.ExtraBold,
+                letterSpacing = (-0.3).sp
+            )
+        }
+        Text(
+            text = label,
+            color = TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

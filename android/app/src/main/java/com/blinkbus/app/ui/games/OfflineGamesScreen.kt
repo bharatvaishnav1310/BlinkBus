@@ -4,9 +4,15 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -23,7 +29,11 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.blinkbus.app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,6 +83,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -227,70 +238,106 @@ fun OfflineGamesScreen(
     val rows = remember(visible) { visible.chunked(2) }
     val scrollState = rememberScrollState()
 
-    // Scrollable canvas — header scrolls down with the rest of the screen!
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(CloudGrey)
-            .verticalScroll(scrollState)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(top = 8.dp, bottom = 108.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Centered header on the SAME scrollable canvas (no subtext)
-        Box(
+        // Studio-rendered 3D Staunton chess pawn tucked diagonally in the top-right corner
+        Image(
+            painter = painterResource(id = R.drawable.ill_games_pawn),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .padding(horizontal = 18.dp)
-        ) {
-            if (onBack != null) {
-                Surface(
-                    onClick = onBack,
-                    shape = RoundedCornerShape(13.dp),
-                    color = PureWhite,
-                    border = BorderStroke(1.dp, DividerSubtle),
-                    shadowElevation = 0.dp,
-                    modifier = Modifier
-                        .size(40.dp)
-                        .align(Alignment.CenterStart)
-                        .pressScale(0.94f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
-                            tint = MidnightNavy,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
+                .align(Alignment.TopEnd)
+                .size(210.dp)
+                .graphicsLayer {
+                    translationX = 48.dp.toPx()
+                    translationY = (-46).dp.toPx() - (scrollState.value * 0.4f)
+                    alpha = 0.86f
                 }
-            }
+        )
 
-            Text(
-                text = "Games",
-                color = MidnightNavy,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.2).sp,
-                modifier = Modifier.align(Alignment.Center)
-            )
+        // Studio-rendered 3D tumbling dice clipping cleanly behind the left edge near Number Puzzle
+        Image(
+            painter = painterResource(id = R.drawable.ill_games_dice),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .size(250.dp)
+                .graphicsLayer {
+                    translationX = (-96).dp.toPx()
+                    translationY = 340.dp.toPx() - (scrollState.value * 0.28f)
+                    alpha = 0.64f
+                }
+        )
 
-            Surface(
-                shape = RoundedCornerShape(999.dp),
-                color = VibrantTeal.copy(alpha = 0.12f),
-                modifier = Modifier.align(Alignment.CenterEnd)
+        // Studio-rendered 3D chess knight & rook on the right, mostly tucked behind Chess vs CPU
+        // with its lower base visibly peeking out underneath the card
+        Image(
+            painter = painterResource(id = R.drawable.ill_games_chess),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(250.dp)
+                .graphicsLayer {
+                    translationX = 48.dp.toPx()
+                    translationY = 745.dp.toPx() - (scrollState.value * 0.22f)
+                    alpha = 0.62f
+                }
+        )
+
+        // Scrollable canvas — header scrolls down with the rest of the screen!
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(top = 8.dp, bottom = 108.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Left-aligned bold "Games" heading matching Profile screen (Offline pill removed)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp, start = 18.dp, end = 18.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                if (onBack != null) {
+                    Surface(
+                        onClick = onBack,
+                        shape = RoundedCornerShape(13.dp),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, DividerSubtle),
+                        shadowElevation = 0.dp,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .pressScale(0.94f)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                tint = MidnightNavy,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                }
+
                 Text(
-                    text = "Offline",
-                    color = VibrantTeal,
-                    fontSize = 11.sp,
+                    text = "Games",
+                    color = MidnightNavy,
+                    fontSize = 31.sp,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    letterSpacing = (-0.6).sp,
+                    modifier = Modifier.padding(start = 2.dp)
                 )
             }
-        }
 
         BlinkChipRow(
             listOf("All Games", "Puzzle", "Brain Training", "Strategy"),
@@ -320,6 +367,7 @@ fun OfflineGamesScreen(
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
         }
     }
 }

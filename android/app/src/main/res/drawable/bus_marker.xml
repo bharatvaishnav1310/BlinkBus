@@ -1,0 +1,130 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+
+    <!-- Drop shadow body -->
+    <path
+        android:fillColor="#082A70"
+        android:pathData="M182,28 L330,28 A26,26 0 0,1 356,54 L356,474 A26,26 0 0,1 330,500 L182,500 A26,26 0 0,1 156,474 L156,54 A26,26 0 0,1 182,28 Z" />
+
+    <!-- Main blue gradient body -->
+    <path android:pathData="M182,12 L330,12 A26,26 0 0,1 356,38 L356,458 A26,26 0 0,1 330,484 L182,484 A26,26 0 0,1 156,458 L156,38 A26,26 0 0,1 182,12 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="156"
+                android:startY="248"
+                android:endX="356"
+                android:endY="248">
+                <item android:offset="0" android:color="#0B3FA8" />
+                <item android:offset="0.18" android:color="#2478FF" />
+                <item android:offset="0.5" android:color="#3D8BFF" />
+                <item android:offset="0.82" android:color="#2478FF" />
+                <item android:offset="1" android:color="#0B3FA8" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Front windshield -->
+    <path android:pathData="M170,40 Q256,16 342,40 L338,88 Q256,74 174,88 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="256"
+                android:startY="16"
+                android:endX="256"
+                android:endY="88">
+                <item android:offset="0" android:color="#3B5B86" />
+                <item android:offset="1" android:color="#10213D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Windshield sheen -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.18"
+        android:pathData="M186,39 Q222,30 256,29 L236,79 Q212,80 190,83 Z" />
+
+    <!-- Left windows -->
+    <path android:fillColor="#132847" android:pathData="M168,106 L180,106 A4,4 0 0,1 184,110 L184,152 A4,4 0 0,1 180,156 L168,156 A4,4 0 0,1 164,152 L164,110 A4,4 0 0,1 168,106 Z" />
+    <path android:fillColor="#132847" android:pathData="M168,164 L180,164 A4,4 0 0,1 184,168 L184,210 A4,4 0 0,1 180,214 L168,214 A4,4 0 0,1 164,210 L164,168 A4,4 0 0,1 168,164 Z" />
+    <path android:fillColor="#132847" android:pathData="M168,222 L180,222 A4,4 0 0,1 184,226 L184,268 A4,4 0 0,1 180,272 L168,272 A4,4 0 0,1 164,268 L164,226 A4,4 0 0,1 168,222 Z" />
+    <path android:fillColor="#132847" android:pathData="M168,280 L180,280 A4,4 0 0,1 184,284 L184,326 A4,4 0 0,1 180,330 L168,330 A4,4 0 0,1 164,326 L164,284 A4,4 0 0,1 168,280 Z" />
+    <path android:fillColor="#132847" android:pathData="M168,338 L180,338 A4,4 0 0,1 184,342 L184,384 A4,4 0 0,1 180,388 L168,388 A4,4 0 0,1 164,384 L164,342 A4,4 0 0,1 168,338 Z" />
+    <path android:fillColor="#132847" android:pathData="M168,396 L180,396 A4,4 0 0,1 184,400 L184,442 A4,4 0 0,1 180,446 L168,446 A4,4 0 0,1 164,442 L164,400 A4,4 0 0,1 168,396 Z" />
+
+    <!-- Right windows -->
+    <path android:fillColor="#132847" android:pathData="M332,106 L344,106 A4,4 0 0,1 348,110 L348,152 A4,4 0 0,1 344,156 L332,156 A4,4 0 0,1 328,152 L328,110 A4,4 0 0,1 332,106 Z" />
+    <path android:fillColor="#132847" android:pathData="M332,164 L344,164 A4,4 0 0,1 348,168 L348,210 A4,4 0 0,1 344,214 L332,214 A4,4 0 0,1 328,210 L328,168 A4,4 0 0,1 332,164 Z" />
+    <path android:fillColor="#132847" android:pathData="M332,222 L344,222 A4,4 0 0,1 348,226 L348,268 A4,4 0 0,1 344,272 L332,272 A4,4 0 0,1 328,268 L328,226 A4,4 0 0,1 332,222 Z" />
+    <path android:fillColor="#132847" android:pathData="M332,280 L344,280 A4,4 0 0,1 348,284 L348,326 A4,4 0 0,1 344,330 L332,330 A4,4 0 0,1 328,326 L328,284 A4,4 0 0,1 332,280 Z" />
+    <path android:fillColor="#132847" android:pathData="M332,338 L344,338 A4,4 0 0,1 348,342 L348,384 A4,4 0 0,1 344,388 L332,388 A4,4 0 0,1 328,384 L328,342 A4,4 0 0,1 332,338 Z" />
+    <path android:fillColor="#132847" android:pathData="M332,396 L344,396 A4,4 0 0,1 348,400 L348,442 A4,4 0 0,1 344,446 L332,446 A4,4 0 0,1 328,442 L328,400 A4,4 0 0,1 332,396 Z" />
+
+    <!-- Roof shadow -->
+    <path
+        android:fillColor="#0A3790"
+        android:fillAlpha="0.45"
+        android:pathData="M204,104 L308,104 A14,14 0 0,1 322,118 L322,448 A14,14 0 0,1 308,462 L204,462 A14,14 0 0,1 190,448 L190,118 A14,14 0 0,1 204,104 Z" />
+
+    <!-- Roof gradient -->
+    <path android:pathData="M204,96 L308,96 A14,14 0 0,1 322,110 L322,440 A14,14 0 0,1 308,454 L204,454 A14,14 0 0,1 190,440 L190,110 A14,14 0 0,1 204,96 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="190"
+                android:startY="275"
+                android:endX="322"
+                android:endY="275">
+                <item android:offset="0" android:color="#C9D8EE" />
+                <item android:offset="0.25" android:color="#FFFFFF" />
+                <item android:offset="0.75" android:color="#FFFFFF" />
+                <item android:offset="1" android:color="#C9D8EE" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Front AC / hatch unit -->
+    <path android:fillColor="#AFC3E2" android:pathData="M220,124 L292,124 A8,8 0 0,1 300,132 L300,170 A8,8 0 0,1 292,178 L220,178 A8,8 0 0,1 212,170 L212,132 A8,8 0 0,1 220,124 Z" />
+    <path android:fillColor="#EAF2FF" android:pathData="M220,117 L292,117 A8,8 0 0,1 300,125 L300,163 A8,8 0 0,1 292,171 L220,171 A8,8 0 0,1 212,163 L212,125 A8,8 0 0,1 220,117 Z" />
+
+    <!-- Center AC condenser panel -->
+    <path android:fillColor="#8EA8D2" android:pathData="M218,200 L294,200 A12,12 0 0,1 306,212 L306,336 A12,12 0 0,1 294,348 L218,348 A12,12 0 0,1 206,336 L206,212 A12,12 0 0,1 218,200 Z" />
+    <path android:fillColor="#D6E4FA" android:pathData="M218,192 L294,192 A12,12 0 0,1 306,204 L306,328 A12,12 0 0,1 294,340 L218,340 A12,12 0 0,1 206,328 L206,204 A12,12 0 0,1 218,192 Z" />
+    <path android:fillColor="#8EA8D2" android:pathData="M227,212 L285,212 A5,5 0 0,1 285,222 L227,222 A5,5 0 0,1 227,212 Z" />
+    <path android:fillColor="#8EA8D2" android:pathData="M227,240 L285,240 A5,5 0 0,1 285,250 L227,250 A5,5 0 0,1 227,240 Z" />
+    <path android:fillColor="#8EA8D2" android:pathData="M227,268 L285,268 A5,5 0 0,1 285,278 L227,278 A5,5 0 0,1 227,268 Z" />
+    <path android:fillColor="#8EA8D2" android:pathData="M227,296 L285,296 A5,5 0 0,1 285,306 L227,306 A5,5 0 0,1 227,296 Z" />
+
+    <!-- Rear hatch unit -->
+    <path android:fillColor="#AFC3E2" android:pathData="M220,374 L292,374 A8,8 0 0,1 300,382 L300,420 A8,8 0 0,1 292,428 L220,428 A8,8 0 0,1 212,420 L212,382 A8,8 0 0,1 220,374 Z" />
+    <path android:fillColor="#2478FF" android:pathData="M220,367 L292,367 A8,8 0 0,1 300,375 L300,413 A8,8 0 0,1 292,421 L220,421 A8,8 0 0,1 212,413 L212,375 A8,8 0 0,1 220,367 Z" />
+
+    <!-- Rear window -->
+    <path android:pathData="M186,466 L326,466 A4,4 0 0,1 330,470 L330,472 A4,4 0 0,1 326,476 L186,476 A4,4 0 0,1 182,472 L182,470 A4,4 0 0,1 186,466 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="256"
+                android:startY="466"
+                android:endX="256"
+                android:endY="476">
+                <item android:offset="0" android:color="#3B5B86" />
+                <item android:offset="1" android:color="#10213D" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Headlights -->
+    <path android:fillColor="#FFE9A8" android:pathData="M178,14 L206,14 A4,4 0 0,1 210,18 L210,19 A4,4 0 0,1 206,23 L178,23 A4,4 0 0,1 174,19 L174,18 A4,4 0 0,1 178,14 Z" />
+    <path android:fillColor="#FFE9A8" android:pathData="M306,14 L334,14 A4,4 0 0,1 338,18 L338,19 A4,4 0 0,1 334,23 L306,23 A4,4 0 0,1 302,19 L302,18 A4,4 0 0,1 306,14 Z" />
+
+    <!-- Taillights -->
+    <path android:fillColor="#FF5A52" android:pathData="M169,470 L177,470 A3,3 0 0,1 180,473 L180,477 A3,3 0 0,1 177,480 L169,480 A3,3 0 0,1 166,477 L166,473 A3,3 0 0,1 169,470 Z" />
+    <path android:fillColor="#FF5A52" android:pathData="M335,470 L343,470 A3,3 0 0,1 346,473 L346,477 A3,3 0 0,1 343,480 L335,480 A3,3 0 0,1 332,477 L332,473 A3,3 0 0,1 335,470 Z" />
+</vector>
+
